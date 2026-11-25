@@ -343,10 +343,10 @@
                            required>
                 </div>
 
-                <div class="card">
-                    <h3>Select Payment Method</h3>
+<div class="card">
+    <h3>💳 Select Payment Method</h3>
 
-    <label>
+    <label class="payment-option">
         <input type="radio"
                name="payment_method"
                value="COD"
@@ -354,48 +354,53 @@
         Cash on Delivery
     </label>
 
-    <br><br>
+    <label class="payment-option">
+        <input type="radio"
+               name="payment_method"
+               value="UPI">
+        UPI Payment
+    </label>
 
-<div id="upiPayment" class="upi-container" style="display:none;">
+    <!-- UPI Payment Section -->
+    <div id="upiPayment" class="upi-container" style="display:none;">
 
-    <h3>💳 Pay Using UPI</h3>
+        <h3>Pay Using UPI</h3>
 
-    <p class="upi-description">
-        Scan this QR code using any UPI payment application.
-    </p>
+        <p class="upi-description">
+            Scan this QR code using Google Pay, PhonePe or Paytm.
+        </p>
 
-    <!-- Your uploaded QR code -->
-    <div class="qr-box">
-        <img
-            src="{{ url_for('static', filename='images/upi-qr.jpeg') }}"
-            alt="Bloom and Glow UPI Payment QR Code"
-            class="upi-qr"
-        >
+        <div class="qr-box">
+            <img
+                src="{{ url_for('static', filename='images/scanner.jpeg') }}"
+                alt="Bloom and Glow UPI QR Code"
+                class="upi-qr">
+        </div>
+
+        <p class="upi-name">Bloom and Glow</p>
+
+        <p><strong>UPI ID:</strong> maheshsudha794@oksbi</p>
+
+        <div class="upi-amount">
+            Amount to Pay: ₹{{ "%.2f"|format(total) }}
+        </div>
+
+        <p class="upi-instruction">
+            1. Open Google Pay / PhonePe / Paytm on your mobile.<br>
+            2. Scan the QR code displayed on your laptop.<br>
+            3. Verify the amount and receiver details.<br>
+            4. Complete the payment.
+        </p>
+
+        <a href="{{ upi_link }}" class="upi-mobile-pay">
+            Open UPI Payment App
+        </a>
+
+        <p class="upi-warning">
+            ⚠️ After payment, return to this page to place your order.
+        </p>
+
     </div>
-
-    <p class="upi-name">Raksha Mahesh</p>
-
-    <p><strong>UPI ID:</strong> maheshsudha794@oksbi</p>
-
-    <div class="upi-amount">
-        Amount to Pay: ₹{{ "%.2f"|format(total) }}
-    </div>
-
-    <p class="upi-instruction">
-        1. Open Google Pay / PhonePe / Paytm on your mobile.<br>
-        2. Select Scan QR Code.<br>
-        3. Scan the QR code displayed on your laptop.<br>
-        4. Verify the payment details and complete payment.
-    </p>
-
-    <p class="upi-warning">
-        ⚠️ Complete your payment before placing the order.
-    </p>
-
-    <a href="{{ upi_link }}" class="upi-mobile-pay">
-        Open UPI Payment App
-    </a>
-
 </div>
 
     
@@ -510,12 +515,12 @@ document.addEventListener("DOMContentLoaded", async function () {
             sessionStorage.setItem("bloomCartSynced", "1");
             window.location.reload();
         } else {
-            alert(result.message || "Unable to sync your cart.");
+            showBloomAlert(result.message || "Unable to sync your cart.");
         }
 
     } catch (error) {
         console.error("Cart sync error:", error);
-        alert("Unable to connect to the server. Please try again.");
+        showBloomAlert("Unable to connect to the server. Please try again.");
     }
 });
 // location accessing

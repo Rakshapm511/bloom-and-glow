@@ -183,6 +183,16 @@
                 font-size: 22px;
             }
         }
+    .coming-soon {
+    display: inline-block;
+    background: #fce9ee;
+    color: #a34f6b;
+    padding: 10px 20px;
+    border-radius: 25px;
+    font-weight: bold;
+    border: 1px solid #e8b8c7;
+}
+
     </style>
 </head>
 
@@ -201,139 +211,48 @@
         for your loved ones.
     </p>
 
-    <div class="collection-container">
+    
+<div class="collection-container">
 
-        <!-- Product 1 -->
-        <div class="candle-card">
+    {% for product in products %}
 
-            <img src="{{ url_for('static', filename='images/bo1.jpg') }}"
-                 alt="Red Flower Bouquet">
+    <div class="candle-card">
 
-            <h3>Romantic Bloom – Red Flower Bouquet ❤️</h3>
+        {% if product.image %}
+            <img src="{{ url_for('static', filename=product.image) }}"
+                 alt="{{ product.name }}">
+        {% endif %}
 
-            <p>
-                Beautiful handmade red flower bouquet with
-                elegant green leaves, wrapped in premium
-                white paper. A perfect little gift to express
-                your love and affection.
-            </p>
+        <h3>{{ product.name }}</h3>
 
-            <h2>Price: ₹250</h2>
+        <p>{{ product.description or "A beautiful handmade bouquet from Bloom and Glow." }}</p>
 
-            <button class="add-cart-btn"
-                    data-name="Romantic Bloom - Red Flower Bouquet"
-                    data-price="250"
-                    data-image="{{ url_for('static', filename='images/bo1.jpg') }}">
-                Add to Cart 🛒
-            </button>
-        </div>
+        <h2>Price: ₹{{ product.price }}</h2>
 
-        <!-- Product 2 -->
-        <div class="candle-card">
+        <p>Available: {{ product.stock }}</p>
+        {% if product.is_active and product.stock > 0 %}
+       <button class="add-cart-btn"
+        data-product-id="{{ product.id }}"
+        data-name="{{ product.name }}"
+        data-price="{{ product.price }}"
+        data-image="{{ url_for('static', filename=product.image or '') }}">
+        Add to Cart 🛒
+    </button>
+    {% else %}
+    <p class="coming-soon">🌸 Coming Soon</p>
+    {% endif %}
 
-            <img src="{{ url_for('static', filename='images/bo2.jpg') }}"
-                 alt="Sunflower Bouquet">
-
-            <h3>Sunshine Bloom – Sunflower Bouquet 🌻</h3>
-
-            <p>
-                Handmade sunflower bouquet with soft yellow
-                petals, a charming dark centre and green leaves,
-                wrapped in aesthetic vintage newspaper-style
-                paper. A lovely gift to brighten someone's day.
-            </p>
-
-            <h2>Price: ₹350</h2>
-
-            <button class="add-cart-btn"
-                    data-name="Sunshine Bloom - Sunflower Bouquet"
-                    data-price="350"
-                    data-image="{{ url_for('static', filename='images/bo2.jpg') }}">
-                Add to Cart 🛒
-            </button>
-        </div>
-
-        <!-- Product 3 -->
-        <div class="candle-card">
-
-            <img src="{{ url_for('static', filename='images/bo3.jpg') }}"
-                 alt="Mixed Flower Bouquet">
-
-            <h3>A Charming Bunch of Flowers 🌸🌹🌻</h3>
-
-            <p>
-                A beautiful bouquet with pink, red and yellow
-                flowers, wrapped in elegant paper and finished
-                with a pretty pink ribbon. A colourful gift
-                to make someone smile. 💐💕
-            </p>
-
-            <h2>Price: ₹150</h2>
-
-            <button class="add-cart-btn"
-                    data-name="Charming Mixed Flower Bouquet"
-                    data-price="150"
-                    data-image="{{ url_for('static', filename='images/bo3.jpg') }}">
-                Add to Cart 🛒
-            </button>
-             </div>
-
-        <!-- Product 4 -->
-        <div class="candle-card">
-
-            <img src="{{ url_for('static', filename='images/bo4.jpg') }}"
-                 alt="Tulip Bouquet">
-
-            <h3>A Bouquet Full of Tulips 🌷✨</h3>
-
-            <p>
-                A garden of happiness in one bouquet!
-                Adorable multicoloured tulips that make
-                every moment feel special. 💕
-            </p>
-
-            <h2>Price: ₹350</h2>
-
-            <button class="add-cart-btn"
-                    data-name="Multicoloured Tulip Bouquet"
-                    data-price="350"
-                    data-image="{{ url_for('static', filename='images/bo4.jpg') }}">
-                Add to Cart 🛒
-            </button>
-       </div>
-
-        <!-- Product 5 -->
-        <div class="candle-card">
-
-            <img src="{{ url_for('static', filename='images/bo5.jpg') }}"
-                 alt="Mini Flower Keychains">
-
-            <h3>Tiny Floral Charms, Big Happiness! 🌷💕</h3>
-
-            <p>
-                Cute handmade mini flower keychains in beautiful
-                colours, with delicate floral details and charming
-                designs. A lovely little accessory to brighten up
-                your keys or gift someone special! 🌸🔑
-
-                <br><br>
-
-                <strong style="color: #c42e2e;">
-                    4 combo keychains only at this price!
-                </strong>
-            </p>
-
-            <h2>Price: ₹200</h2>
-
-            <button class="add-cart-btn"
-                    data-name="Mini Flower Keychains - 4 Combo"
-                    data-price="200"
-                    data-image="{{ url_for('static', filename='images/bo5.jpg') }}">
-                Add to Cart 🛒
-            </button>
-      </div>
 
     </div>
+
+    {% else %}
+
+    <p>No bouquets are currently available.</p>
+
+    {% endfor %}
+
+</div>
+
 
     <a href="{{ url_for('home') }}" class="order-btn">
         ← Back to Home
@@ -344,7 +263,8 @@
 <a href="{{ url_for('cart') }}" class="cart-link">
     🛒 Cart (<span id="cart-count">0</span>)
 </a>
-
+<script src="{{ url_for('static', filename='bloom-showBloomAlert.js') }}"></script>
+<script src="{{ url_for('static', filename='cart.js') }}"></script>
 <script src="{{ url_for('static', filename='cart.js') }}"></script>
 
 </body>

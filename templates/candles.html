@@ -206,293 +206,43 @@
         creativity and love.
     </p>
 
-    <div class="collection-container">
+<div class="collection-container">
 
-        <!-- CANDLE 1 -->
-        <div class="candle-card">
+    {% for product in products %}
 
-            <img src="{{ url_for('static', filename='images/ca1.webp') }}"
-                 alt="Natural Aroma Candle Set">
+    <div class="candle-card">
 
-            <h3>Natural Aroma Candle Set</h3>
+        {% if product.image %}
+            <img src="{{ url_for('static', filename=product.image) }}"
+                 alt="{{ product.name }}">
+        {% endif %}
 
-            <p>
-                Beautiful decorative candles with natural-inspired
-                decorations like dried rose petals, coffee beans
-                and orange slices. Each order includes any one
-                candle design from our collection.
+        <h3>{{ product.name }}</h3>
 
-                <strong style="color: #a01010;">
-                    The design will be selected randomly.
-                </strong>
-            </p>
+        <p>{{ product.description or "A beautiful handmade candle from Bloom and Glow." }}</p>
 
-            <h2>Price: ₹150</h2>
+        <h2>Price: ₹{{ product.price }}</h2>
 
-            <button class="add-cart-btn"
-                data-name="Natural Aroma Candle Set"
-                data-price="150"
-                data-image="{{ url_for('static', filename='images/ca1.webp') }}">
-                Add to Cart 🛒
-            </button>
+        <p>Available: {{ product.stock }}</p>
 
-        </div>
-
-        <!-- CANDLE 2 -->
-        <div class="candle-card">
-
-            <img src="{{ url_for('static', filename='images/ca2.jpg') }}"
-                 alt="Petal Glow Decorative Flower Candle">
-
-            <h3>Petal Glow – Decorative Flower Candle Collection</h3>
-
-            <p>
-                Beautifully designed in different colours and
-                floral shapes, these candles are perfect for
-                home decoration, bedroom styling, gifting,
-                festive decorations and creating a cosy atmosphere.
-
-                <strong style="color: #a01010;">
-                    Each order includes only one colour design
-                    candle from our collection.
-                </strong>
-            </p>
-
-            <h2>Price: ₹150</h2>
-
-            <button class="add-cart-btn"
-                data-name="Petal Glow - Decorative Flower Candle"
-                data-price="150"
-                data-image="{{ url_for('static', filename='images/ca2.jpg') }}">
-                Add to Cart 🛒
-            </button>
-
-        </div>
-
-        <!-- CANDLE 3 -->
-        <div class="candle-card">
-
-            <img src="{{ url_for('static', filename='images/ca3.jpeg') }}"
-                 alt="Elegant Glow Premium Decorative Candle">
-
-            <h3>Elegant Glow – Premium Decorative Candle</h3>
-
-            <p>
-                Beautifully crafted candles featuring elegant
-                printed tin containers, stylish gradient designs
-                and rustic floral decorations.
-
-                <strong style="color: #a01010;">
-                    Each order includes only one candle.
-                </strong>
-            </p>
-
-            <h2>Price: ₹100</h2>
-
-            <button class="add-cart-btn"
-                data-name="Elegant Glow - Premium Decorative Candle"
-                data-price="100"
-                data-image="{{ url_for('static', filename='images/ca3.jpeg') }}">
-                Add to Cart 🛒
-            </button>
-
-        </div>
-
-        <!-- CANDLE 4 -->
-        <div class="candle-card">
-
-            <img src="{{ url_for('static', filename='images/ca4.jpg') }}"
-                 alt="Ombre Bliss Gradient Pillar Candle">
-
-            <h3>Ombre Bliss – Two-Tone Gradient Pillar Candle</h3>
-
-            <p>
-                Pillar candles featuring a stunning two-tone
-                gradient colour combination, blending soft
-                white with rich red shades.
-            </p>
-
-            <h2>Price: ₹100</h2>
-
-            <button class="add-cart-btn"
-                data-name="Ombre Bliss - Two-Tone Gradient Pillar Candle"
-                data-price="100"
-                data-image="{{ url_for('static', filename='images/ca4.jpg') }}">
-                Add to Cart 🛒
-            </button>
-
-        </div>
-
-        <!-- CANDLE 5 -->
-        <div class="candle-card">
-
-            <img src="{{ url_for('static', filename='images/ca5.webp') }}"
-                 alt="Rustic Elegance Floral Pillar Candle">
-
-            <h3>Rustic Elegance – Floral Decorated Pillar Candle</h3>
-
-            <p>
-                An elegant handmade-style pillar candle decorated
-                with delicate dried flowers, natural jute rope
-                and a beautiful flowing fabric ribbon.
-            </p>
-
-            <h2>Price: ₹100</h2>
-
-            <button class="add-cart-btn"
-                data-name="Rustic Elegance - Floral Decorated Pillar Candle"
-                data-price="100"
-                data-image="{{ url_for('static', filename='images/ca5.webp') }}">
-                Add to Cart 🛒
-            </button>
-
-        </div>
-
-        <!-- CANDLE 6 -->
-        <div class="candle-card">
-
-            <img src="{{ url_for('static', filename='images/ca6.webp') }}"
-                 alt="Lotus Flower Candles">
-
-            <h3>Lotus Flower Candles 🌸</h3>
-
-            <p>
-                Beautiful lotus-shaped candles in lovely colours,
-                perfect for home decoration, gifting, festivals
-                and special occasions. Add a touch of beauty
-                to your space!
-            </p>
-
-            <h2>Price: ₹150</h2>
-
-            <button class="add-cart-btn"
-                data-name="Lotus Flower Candles"
-                data-price="150"
-                data-image="{{ url_for('static', filename='images/ca6.webp') }}">
-                Add to Cart 🛒
-            </button>
-
-        </div>
-
-        <!-- CANDLE 7 -->
-        <div class="candle-card">
-
-            <img src="{{ url_for('static', filename='images/ca7.jpg') }}"
-                 alt="Strawberry Dessert Candle">
-
-            <h3>Romantic Bliss – Strawberry Dessert Candle 🍓</h3>
-
-            <p>
-                Adorably designed in a beautiful dessert glass
-                with creamy pink and white layers and a cute
-                strawberry topping, these candles bring a sweet
-                and aesthetic touch to your space.
-
-                <strong style="color: #221e8b;">
-                    A perfect blend of fragrance, beauty and elegance.
-                </strong>
-            </p>
-
-            <h2>Price: ₹250</h2>
-
-            <button class="add-cart-btn"
-                data-name="Romantic Bliss - Strawberry Dessert Candle"
-                data-price="250"
-                data-image="{{ url_for('static', filename='images/ca7.jpg') }}">
-                Add to Cart 🛒
-            </button>
-
-        </div>
-
-        <!-- CANDLE 8 -->
-        <div class="candle-card">
-
-            <img src="{{ url_for('static', filename='images/ca8.webp') }}"
-                 alt="Eternal Bloom Flower Gel Candle">
-
-            <h3>Eternal Bloom – Personalized Flower Gel Candle Collection 🌸</h3>
-
-            <p>
-                Beautifully crafted with delicate dried flowers
-                and elegant transparent gel wax, these candles
-                add a luxurious and romantic touch to any space.
-                Perfect for home decoration, wedding gifts,
-                special occasions and creating a warm, cosy atmosphere.
-
-                <strong style="color: #a01010;">
-                    Each candle features beautiful floral detailing
-                    and can be a lovely personalised keepsake.
-                </strong>
-            </p>
-
-            <h2>Price: ₹200</h2>
-
-            <button class="add-cart-btn"
-                data-name="Eternal Bloom - Personalized Flower Gel Candle"
-                data-price="200"
-                data-image="{{ url_for('static', filename='images/ca8.webp') }}">
-                Add to Cart 🛒
-            </button>
-
-        </div>
-
-        <!-- CANDLE 9 -->
-        <div class="candle-card">
-
-            <img src="{{ url_for('static', filename='images/ca9.jpg') }}"
-                 alt="Love Text Personalized Decorative Candle">
-
-            <h3>Love Text – Personalised Decorative Candle Mould with 3D "#your text" Design</h3>
-
-            <p>
-                Beautifully designed candle mould featuring
-                a stylish 3D "#your text" design, perfect for
-                creating customised candles for gifting
-                and special occasions.
-            </p>
-
-            <h2>Price: ₹100</h2>
-
-            <button class="add-cart-btn"
-                data-name="Love Text - Personalized Decorative Candle"
-                data-price="100"
-                data-image="{{ url_for('static', filename='images/ca9.jpg') }}">
-                Add to Cart 🛒
-            </button>
-
-        </div>
-
-        <!-- CANDLE 10 -->
-        <div class="candle-card">
-
-            <img src="{{ url_for('static', filename='images/ca10.webp') }}"
-                 alt="Sunshine Bliss Sunflower Candle">
-
-            <h3>Sunshine Bliss – Decorative Sunflower Candle Collection</h3>
-
-            <p>
-                Beautifully crafted sunflower-shaped candles
-                in elegant glass jars, featuring vibrant yellow
-                petals and a detailed brown centre.
-
-                <strong style="color: #a01010;">
-                    Each order includes one sunflower candle
-                    in a glass jar.
-                </strong>
-            </p>
-
-            <h2>Price: ₹150</h2>
-
-            <button class="add-cart-btn"
-                data-name="Sunshine Bliss - Decorative Sunflower Candle"
-                data-price="150"
-                data-image="{{ url_for('static', filename='images/ca10.webp') }}">
-                Add to Cart 🛒
-            </button>
-
-        </div>
+        <button class="add-cart-btn"
+                data-product-id="{{ product.id }}"
+                data-name="{{ product.name }}"
+                data-price="{{ product.price }}"
+                data-image="{{ url_for('static', filename=product.image or '') }}">
+            Add to Cart 🛒
+        </button>
 
     </div>
+
+    {% else %}
+
+    <p>No candles are currently available.</p>
+
+    {% endfor %}
+
+</div>
+
 
     <a href="{{ url_for('home') }}" class="back-btn">
         ← Back to Home
@@ -503,7 +253,8 @@
 <a href="{{ url_for('cart') }}" class="cart-link">
     🛒 Cart (<span id="cart-count">0</span>)
 </a>
-
+<script src="{{ url_for('static', filename='bloom-showBloomAlert.js') }}"></script>
+<script src="{{ url_for('static', filename='cart.js') }}"></script>
 <script src="{{ url_for('static', filename='cart.js') }}"></script>
 
 </body>

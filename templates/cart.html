@@ -160,10 +160,14 @@ h1 {
 </div>
 
 <script>
+let cart = (
+    JSON.parse(localStorage.getItem("bloomCart")) || []
+).filter(item =>
+    Number.isInteger(Number(item.product_id)) &&
+    Number(item.product_id) > 0
+);
 
-let cart = JSON.parse(
-    localStorage.getItem("bloomCart")
-) || [];
+localStorage.setItem("bloomCart", JSON.stringify(cart));
 
 function displayCart() {
 
@@ -262,14 +266,58 @@ function saveCart() {
     displayCart();
 }
 
-function checkout() {
+async function checkout() {
 
     if (cart.length === 0) {
-        alert("Please add products to your cart first!");
+        showBloomAlert("Please add products to your cart first!");
         return;
     }
 
-    window.location.href = "{{ url_for('checkout') }}";
+    const serverCart = cart.map(item => ({
+        product_id: Number(item.product_id),
+        quantity: Number(item.quantity)
+    }));
+
+    if (serverCart.some(item =>
+        !Number.isInteger(item.product_id) ||
+        item.product_id < 1 ||
+        !Number.isInteger(item.quantity) ||
+        item.quantity < 1
+    )) {
+        showBloomAlert("Your cart contains an invalid product. Please refresh the page.");
+        return;
+    }
+
+    try {
+
+        const response = await fetch("/sync-cart", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                cart: serverCart
+            })
+        });
+
+        const result = await response.json();
+
+        if (response.status === 401) {
+            window.location.href = "/login?next=/cart";
+            return;
+        }
+
+        if (!response.ok || !result.success) {
+            showBloomAlert(result.message || "Unable to verify your cart.");
+            return;
+        }
+
+        window.location.href = "/checkout";
+
+    } catch (error) {
+        showBloomAlert("Unable to connect to the server. Please try again.");
+        console.error(error);
+    }
 }
 
 displayCart();

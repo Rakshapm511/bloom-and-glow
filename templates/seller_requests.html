@@ -1,46 +1,174 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Seller Requests</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customer Requests | Bloom and Glow</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    font-family: Georgia, serif;
+}
+
+body {
+    margin: 0;
+    padding: 30px 5%;
+    background: #fffaf7;
+    color: #684c4c;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+}
+
+header {
+    text-align: center;
+    padding: 25px;
+    background: #fce9ee;
+    border-radius: 20px;
+    margin-bottom: 25px;
+}
+
+h1, h2 {
+    color: #b75d78;
+}
+
+header p {
+    color: #805d65;
+}
+
+.nav {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.nav a {
+    text-decoration: none;
+    background: #bd6c85;
+    color: white;
+    padding: 11px 20px;
+    border-radius: 25px;
+}
+
+.nav a:hover {
+    background: #93445f;
+}
+
+.panel {
+    background: white;
+    padding: 25px;
+    border-radius: 18px;
+    box-shadow: 0 5px 20px #e9cfd4;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+th {
+    background: #bd6c85;
+    color: white;
+    padding: 14px;
+}
+
+td {
+    padding: 13px;
+    text-align: center;
+    border-bottom: 1px solid #efd6dd;
+}
+
+tr:hover td {
+    background: #fff4f6;
+}
+
+.status {
+    background: #fce9ee;
+    color: #93445f;
+    padding: 6px 12px;
+    border-radius: 15px;
+    display: inline-block;
+}
+
+.empty {
+    text-align: center;
+    padding: 35px;
+    background: #fff7f8;
+    border-radius: 15px;
+    color: #9b6978;
+}
+
+@media(max-width: 600px) {
+    body { padding: 15px 4%; }
+    .panel { padding: 15px; }
+}
+</style>
 </head>
+
 <body>
+<div class="container">
 
-    <h1>Welcome, Seller!</h1>
-
+<header>
+    <h1>Bloom and Glow ♡</h1>
     <h2>Customer Requests</h2>
+    <p>Welcome back, {{ session.get("name", "Seller") }}!</p>
+    <p>Let's make every customer experience beautiful.</p>
+
+    <nav class="nav">
+        <a href="{{ url_for('seller_products') }}">← Seller Dashboard</a>
+        <a href="{{ url_for('home') }}">Visit Website</a>
+    </nav>
+</header>
+
+<div class="panel">
+    <h2>Customer Requests 🌸</h2>
 
     {% if requests %}
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Customer</th>
+                    <th>Product</th>
+                    <th>Quantity</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
 
-    <table border="1" cellpadding="10">
-
-        <tr>
-            <th>ID</th>
-            <th>Customer</th>
-            <th>Product</th>
-            <th>Quantity</th>
-            <th>Status</th>
-        </tr>
-
-        {% for item in requests %}
-        <tr>
-            <td>{{ item.id }}</td>
-            <td>{{ item.customer_name }}</td>
-            <td>{{ item.product_name }}</td>
-            <td>{{ item.quantity }}</td>
-            <td>{{ item.status }}</td>
-        </tr>
-        {% endfor %}
-
-    </table>
+            <tbody>
+            {% for item in requests %}
+                <tr>
+                    <td>{{ item.id }}</td>
+                    <td>{{ item.customer_name }}</td>
+                    <td>{{ item.product_name }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td><span class="status">{{ item.status }}</span></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
 
     {% else %}
-
-    <p>No customer requests available.</p>
-
+        <div class="empty">
+            <h3>No requests yet 🌷</h3>
+            <p>Customer requests will appear here when someone sends one.</p>
+        </div>
     {% endif %}
+</div>
 
-    <a href="{{ url_for('logout') }}">Logout</a>
-
+</div>
 </body>
 </html>

@@ -176,116 +176,44 @@
         Beautiful flowers, handmade with care and love.
     </p>
 
-    <div class="collection-container">
+    
+<div class="collection-container">
 
-        <!-- PRETTY LILY -->
-        <div class="flower-card">
-            <img src="{{ url_for('static', filename='images/1.jpg') }}" alt="Pretty Lily">
-            <h3>Pretty Lily</h3>
-            <p>A beautiful handmade flower for someone special.</p>
-            <h2>₹50</h2>
+    {% for product in products %}
 
-            <button class="add-cart-btn"
-                data-name="Pretty Lily"
-                data-price="50"
-                data-image="{{ url_for('static', filename='images/1.jpg') }}">
-                Add to Cart 🛒
-            </button>
-        </div>
+    <div class="flower-card">
 
-        <!-- COLORFUL DAISY -->
-        <div class="flower-card">
-            <img src="{{ url_for('static', filename='images/flower.jpg') }}" alt="Colorful Daisy Bouquet">
-            <h3>Colorful Daisy Bouquet</h3>
-            <p>Bright and colorful flowers to make your day.</p>
-            <h2>₹50</h2>
+        {% if product.image %}
+            <img src="{{ url_for('static', filename=product.image) }}"
+                 alt="{{ product.name }}">
+        {% endif %}
 
-            <button class="add-cart-btn"
-                data-name="Colorful Daisy Bouquet"
-                data-price="50"
-                data-image="{{ url_for('static', filename='images/flower.jpg') }}">
-                Add to Cart 🛒
-            </button>
-        </div>
+        <h3>{{ product.name }}</h3>
 
-        <!-- PINK ROSE -->
-        <div class="flower-card">
-            <img src="{{ url_for('static', filename='images/2.jpg') }}" alt="Pink Rose">
-            <h3>Pink Rose</h3>
-            <p>A cute handmade flower filled with love.</p>
-            <h2>₹50</h2>
+        <p>{{ product.description or "A beautiful handmade creation from Bloom and Glow." }}</p>
 
-            <button class="add-cart-btn"
-                data-name="Pink Rose"
-                data-price="50"
-                data-image="{{ url_for('static', filename='images/2.jpg') }}">
-                Add to Cart 🛒
-            </button>
-        </div>
+        <h2>₹{{ product.price }}</h2>
 
-        <!-- RED ROSE -->
-        <div class="flower-card">
-            <img src="{{ url_for('static', filename='images/3.jpg') }}" alt="Red Rose">
-            <h3>Red Rose</h3>
-            <p>A beautiful handmade red rose crafted with soft pipe cleaners.</p>
-            <h2>₹50</h2>
+        <p>Available: {{ product.stock }}</p>
 
-            <button class="add-cart-btn"
-                data-name="Red Rose"
-                data-price="50"
-                data-image="{{ url_for('static', filename='images/3.jpg') }}">
-                Add to Cart 🛒
-            </button>
-        </div>
-
-        <!-- RED AND WHITE BLOSSOM -->
-        <div class="flower-card">
-            <img src="{{ url_for('static', filename='images/4.jpg') }}" alt="Red and White Blossom">
-            <h3>Red & White Blossom</h3>
-            <p>An elegant handmade flower with beautiful red and white petals.</p>
-            <h2>₹100</h2>
-
-            <button class="add-cart-btn"
-                data-name="Red & White Blossom"
-                data-price="100"
-                data-image="{{ url_for('static', filename='images/4.jpg') }}">
-                Add to Cart 🛒
-            </button>
-        </div>
-
-        <!-- CHRISTMAS STAR FLOWER -->
-        <div class="flower-card">
-            <img src="{{ url_for('static', filename='images/5.jpg') }}" alt="Christmas Star Flower">
-            <h3>Christmas Star Flower</h3>
-            <p>A lovely star-shaped flower, perfect for decorations and gifting.</p>
-            <h2>₹150</h2>
-
-            <button class="add-cart-btn"
-                data-name="Christmas Star Flower"
-                data-price="150"
-                data-image="{{ url_for('static', filename='images/5.jpg') }}">
-                Add to Cart 🛒
-            </button>
-        </div>
-
-        <!-- FLOWER KIT -->
-        <div class="flower-card">
-            <img src="{{ url_for('static', filename='images/6.webp') }}" alt="Pipe Cleaner Flower Kit">
-            <h3>Pipe Cleaner Flower Kit</h3>
-            <p>Create your own beautiful handmade flowers with this craft kit.</p>
-            <h2>₹80</h2>
-
-            <button class="add-cart-btn"
-                data-name="Pipe Cleaner Flower Kit"
-                data-price="80"
-                data-image="{{ url_for('static', filename='images/6.webp') }}">
-                Add to Cart 🛒
-            </button>
-        </div>
+        <button class="add-cart-btn"
+                data-product-id="{{ product.id }}"
+                data-name="{{ product.name }}"
+                data-price="{{ product.price }}"
+                data-image="{{ url_for('static', filename=product.image or '') }}">
+            Add to Cart 🛒
+        </button>
 
     </div>
 
-    <br><br>
+    {% else %}
+
+    <p>No flowers are currently available.</p>
+
+    {% endfor %}
+
+</div>
+  <br><br>
 
     <a href="{{ url_for('home') }}" class="order-btn">
         ← Back to Home
@@ -295,7 +223,8 @@
 <a href="{{ url_for('cart') }}" class="cart-link">
     🛒 Cart (<span id="cart-count">0</span>)
 </a>
-
+<script src="{{ url_for('static', filename='bloom-showBloomAlert.js') }}"></script>
+<script src="{{ url_for('static', filename='cart.js') }}"></script>
 <script src="{{ url_for('static', filename='cart.js') }}"></script>
 
 </body>
