@@ -33,9 +33,7 @@ UPLOAD_FOLDER = os.path.join(
     "products"
 )
 
-ALLOWED_IMAGE_EXTENSIONS = {
-    "png", "jpg", "jpeg", "webp"
-}
+ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
@@ -43,9 +41,39 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 def allowed_image(filename):
     return (
         "." in filename
-        and filename.rsplit(".", 1)[1].lower()
-        in ALLOWED_IMAGE_EXTENSIONS
+        and filename.rsplit(".", 1)[1].lower() in ALLOWED_IMAGE_EXTENSIONS
     )
+
+
+# ---------------- ORDER PHOTO UPLOAD CONFIGURATION ----------------
+
+ORDER_UPLOAD_FOLDER = os.path.join(
+    app.static_folder,
+    "uploads",
+    "orders"
+)
+
+ORDER_ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+
+os.makedirs(ORDER_UPLOAD_FOLDER, exist_ok=True)
+
+ORDER_STAGES = [
+    "Pending",
+    "Items Created",
+    "Customized",
+    "Photo Sent",
+    "Packed",
+    "Sent",
+    "Completed"
+]
+
+
+def allowed_order_image(filename):
+    return (
+        "." in filename
+        and filename.rsplit(".", 1)[1].lower() in ORDER_ALLOWED_EXTENSIONS
+    )
+
 # ---------------- DATABASE CONNECTION ----------------
 def get_db_connection():
     return mysql.connector.connect(
@@ -112,7 +140,7 @@ def login():
             flash("Login successful!")
 
             if user["role"] == "seller":
-                return redirect(url_for("seller_products"))
+                return redirect(url_for("home"))
 
             next_page = request.form.get("next", "")
 
@@ -466,7 +494,7 @@ def bouquets():
 
 @app.route("/seller-products")
 @seller_required
-def seller_products():
+def seller_dashboard():
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
@@ -475,7 +503,14 @@ def seller_products():
         cursor.execute("""
             SELECT *
             FROM products
-            ORDER BY id DESC
+            ORDER BY
+                CASE
+                    WHEN category = 'Flowers' THEN 1
+                    WHEN category = 'Candles' THEN 2
+                    WHEN category = 'Bouquets' THEN 3
+                    ELSE 4
+                END,
+                id DESC
         """)
 
         products = cursor.fetchall()
@@ -485,7 +520,7 @@ def seller_products():
         connection.close()
 
     return render_template(
-        "seller_products.html",
+        "seller_dashboard.html",
         products=products
     )
 
@@ -503,14 +538,14 @@ def add_product():
         stock = int(request.form.get("stock", "0"))
     except (TypeError, ValueError):
         flash("Enter a valid price and stock quantity.")
-        return redirect(url_for("seller_products"))
+        return redirect(url_for("seller_dashboard"))
 
     if (
         not name or category not in ["Flowers", "Candles", "Bouquets"]
         or price < 0 or stock < 0
     ):
         flash("Please enter valid product details.")
-        return redirect(url_for("seller_products"))
+        return redirect(url_for("seller_dashboard"))
 
     image_file = request.files.get("image")
     image_path = None
@@ -519,7 +554,7 @@ def add_product():
 
         if not allowed_image(image_file.filename):
             flash("Only PNG, JPG, JPEG and WEBP images are allowed.")
-            return redirect(url_for("seller_products"))
+            return redirect(url_for("seller_dashboard"))
 
         extension = secure_filename(
             image_file.filename
@@ -562,7 +597,7 @@ def add_product():
         cursor.close()
         connection.close()
 
-    return redirect(url_for("seller_products"))
+    return redirect(url_for("seller_dashboard"))
 
 
 @app.route("/seller-products/edit/<int:product_id>", methods=["POST"])
@@ -578,7 +613,7 @@ def edit_product(product_id):
         stock = int(request.form.get("stock", "0"))
     except (TypeError, ValueError):
         flash("Enter a valid price and stock quantity.")
-        return redirect(url_for("seller_products"))
+        return redirect(url_for("seller_dashboard"))
 
     if (
         not name
@@ -587,7 +622,7 @@ def edit_product(product_id):
         or stock < 0
     ):
         flash("Please enter valid product details.")
-        return redirect(url_for("seller_products"))
+        return redirect(url_for("seller_dashboard"))
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
@@ -601,7 +636,7 @@ def edit_product(product_id):
 
         if not existing:
             flash("Product not found.")
-            return redirect(url_for("seller_products"))
+            return redirect(url_for("seller_dashboard"))
 
         image_path = existing["image"]
         image_file = request.files.get("image")
@@ -610,7 +645,7 @@ def edit_product(product_id):
 
             if not allowed_image(image_file.filename):
                 flash("Invalid image format.")
-                return redirect(url_for("seller_products"))
+                return redirect(url_for("seller_dashboard"))
 
             extension = secure_filename(
                 image_file.filename
@@ -655,7 +690,7 @@ def edit_product(product_id):
         cursor.close()
         connection.close()
 
-    return redirect(url_for("seller_products"))
+    return redirect(url_for("seller_dashboard"))
 
 # ---------------- SELLER-REQUIRED ----------------
 @app.route("/seller-products/toggle/<int:product_id>", methods=["POST"])
@@ -688,7 +723,7 @@ def toggle_product(product_id):
         cursor.close()
         connection.close()
 
-    return redirect(url_for("seller_products"))
+    return redirect(url_for("seller_dashboard"))
 
 # ---------------- CART ----------------
 
@@ -1034,34 +1069,553 @@ def about():
 def contact():
     return render_template("contact.html")
 
+# ---------------- SELLER ORDER MANAGEMENT ----------------
 
-# ---------------- CUSTOMIZATION REQUEST ----------------
+@app.route("/seller/orders")
+@seller_required
+def seller_orders():
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        cursor.execute("""
+            SELECT
+                o.*,
+                (
+                    SELECT ot.status
+                    FROM order_tracking ot
+                    WHERE ot.order_id = o.id
+                    ORDER BY ot.id DESC
+                    LIMIT 1
+                ) AS latest_stage
+            FROM orders o
+            ORDER BY o.id DESC
+        """)
+
+        all_orders = cursor.fetchall()
+
+        pending_orders = []
+        completed_orders = []
+
+        for order in all_orders:
+
+            if order["order_status"] == "Completed":
+                completed_orders.append(order)
+            else:
+                pending_orders.append(order)
+
+        # Get order products
+        cursor.execute("""
+            SELECT *
+            FROM order_items
+            ORDER BY id
+        """)
+
+        all_items = cursor.fetchall()
+
+        items_by_order = {}
+
+        for item in all_items:
+            items_by_order.setdefault(
+                item["order_id"], []
+            ).append(item)
+
+        # Get customization requests
+        cursor.execute("""
+            SELECT *
+            FROM customization_requests
+            ORDER BY id DESC
+        """)
+
+        customization_requests = cursor.fetchall()
+
+    finally:
+        cursor.close()
+        connection.close()
+
+    return render_template(
+        "seller_orders.html",
+        pending_orders=pending_orders,
+        completed_orders=completed_orders,
+        items_by_order=items_by_order,
+        customization_requests=customization_requests
+    )
+
+
+# ---------------- UPDATE ORDER STAGE ----------------
+
+@app.route(
+    "/seller/orders/update/<int:order_id>",
+    methods=["POST"]
+)
+@seller_required
+def update_order_stage(order_id):
+
+    status = request.form.get("status", "").strip()
+    note = request.form.get("note", "").strip()
+
+    if status not in ORDER_STAGES:
+        flash("Invalid order status.")
+        return redirect(url_for("seller_orders"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        cursor.execute(
+            "SELECT id FROM orders WHERE id = %s",
+            (order_id,)
+        )
+
+        order = cursor.fetchone()
+
+        if not order:
+            flash("Order not found.")
+            return redirect(url_for("seller_orders"))
+
+        cursor.execute("""
+            INSERT INTO order_tracking
+            (order_id, status, note)
+            VALUES (%s, %s, %s)
+        """, (order_id, status, note))
+
+        cursor.execute("""
+            UPDATE orders
+            SET order_status = %s
+            WHERE id = %s
+        """, (status, order_id))
+
+        connection.commit()
+
+        flash("Order progress updated successfully!")
+
+    except Exception:
+        connection.rollback()
+        app.logger.exception("Order stage update failed")
+        flash("Unable to update order progress.")
+
+    finally:
+        cursor.close()
+        connection.close()
+
+    return redirect(url_for("seller_orders"))
+
+
+# ---------------- UPLOAD FINISHED PRODUCT PHOTO ----------------
+
+@app.route(
+    "/seller/orders/photo/<int:order_id>",
+    methods=["POST"]
+)
+@seller_required
+def upload_order_photo(order_id):
+
+    image_file = request.files.get("photo")
+
+    if not image_file or not image_file.filename:
+        flash("Please select a product photo.")
+        return redirect(url_for("seller_orders"))
+
+    if not allowed_order_image(image_file.filename):
+        flash("Only PNG, JPG, JPEG and WEBP images are allowed.")
+        return redirect(url_for("seller_orders"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        cursor.execute(
+            "SELECT id FROM orders WHERE id = %s",
+            (order_id,)
+        )
+
+        order = cursor.fetchone()
+
+        if not order:
+            flash("Order not found.")
+            return redirect(url_for("seller_orders"))
+
+        extension = secure_filename(
+            image_file.filename
+        ).rsplit(".", 1)[1].lower()
+
+        filename = f"{uuid.uuid4().hex}.{extension}"
+
+        image_file.save(
+            os.path.join(ORDER_UPLOAD_FOLDER, filename)
+        )
+
+        photo_path = f"uploads/orders/{filename}"
+
+        cursor.execute("""
+            INSERT INTO order_tracking
+            (order_id, status, note, photo_path)
+            VALUES (%s, 'Photo Sent', %s, %s)
+        """, (
+            order_id,
+            "Finished product photo uploaded.",
+            photo_path
+        ))
+
+        cursor.execute("""
+            UPDATE orders
+            SET order_status = 'Photo Sent'
+            WHERE id = %s
+        """, (order_id,))
+
+        connection.commit()
+
+        flash("Product photo uploaded successfully!")
+
+    except Exception:
+        connection.rollback()
+        app.logger.exception("Order photo upload failed")
+        flash("Unable to upload product photo.")
+
+    finally:
+        cursor.close()
+        connection.close()
+
+    return redirect(url_for("seller_orders"))
+
+
+# ---------------- DISPATCH INFORMATION ----------------
+
+@app.route(
+    "/seller/orders/dispatch/<int:order_id>",
+    methods=["POST"]
+)
+@seller_required
+def update_dispatch(order_id):
+
+    courier_name = request.form.get(
+        "courier_name", ""
+    ).strip()
+
+    tracking_number = request.form.get(
+        "tracking_number", ""
+    ).strip()
+
+    if not courier_name and not tracking_number:
+        flash("Enter courier or tracking information.")
+        return redirect(url_for("seller_orders"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        cursor.execute(
+            "SELECT id FROM orders WHERE id = %s",
+            (order_id,)
+        )
+
+        if not cursor.fetchone():
+            flash("Order not found.")
+            return redirect(url_for("seller_orders"))
+
+        cursor.execute("""
+            INSERT INTO order_tracking
+            (
+                order_id,
+                status,
+                note,
+                courier_name,
+                tracking_number
+            )
+            VALUES (%s, 'Sent', %s, %s, %s)
+        """, (
+            order_id,
+            "Order dispatched.",
+            courier_name,
+            tracking_number
+        ))
+
+        cursor.execute("""
+            UPDATE orders
+            SET order_status = 'Sent'
+            WHERE id = %s
+        """, (order_id,))
+
+        connection.commit()
+
+        flash("Dispatch information saved!")
+
+    except Exception:
+        connection.rollback()
+        app.logger.exception("Dispatch update failed")
+        flash("Unable to save dispatch information.")
+
+    finally:
+        cursor.close()
+        connection.close()
+
+    return redirect(url_for("seller_orders"))
+
+# ---------------- CUSTOMER ORDER TRACKING ----------------
+
+@app.route("/my-orders")
+def my_orders():
+
+    if session.get("role") != "customer":
+        flash("Please sign in to view your orders.")
+        return redirect(url_for("login"))
+
+    connection = get_db_connection()
+
+    try:
+        # Fetch all customer orders
+        order_cursor = connection.cursor(dictionary=True, buffered=True)
+
+        order_cursor.execute("""
+            SELECT *
+            FROM orders
+            WHERE customer_id = %s
+            ORDER BY id DESC
+        """, (session["user_id"],))
+
+        orders = order_cursor.fetchall()
+        order_cursor.close()
+
+        # Fetch items and tracking updates for each order
+        for order in orders:
+
+            item_cursor = connection.cursor(
+                dictionary=True,
+                buffered=True
+            )
+
+            item_cursor.execute("""
+                SELECT *
+                FROM order_items
+                WHERE order_id = %s
+                ORDER BY id
+            """, (order["id"],))
+
+            order["items"] = item_cursor.fetchall()
+            item_cursor.close()
+
+            # Count total quantities
+            order["item_count"] = sum(
+                int(item["quantity"])
+                for item in order["items"]
+            )
+
+            tracking_cursor = connection.cursor(
+                dictionary=True,
+                buffered=True
+            )
+
+            tracking_cursor.execute("""
+                SELECT *
+                FROM order_tracking
+                WHERE order_id = %s
+                ORDER BY id ASC
+            """, (order["id"],))
+
+            order["updates"] = tracking_cursor.fetchall()
+            tracking_cursor.close()
+
+            # Check cancellation period
+            time_cursor = connection.cursor(
+                dictionary=True,
+                buffered=True
+            )
+
+            time_cursor.execute("""
+                SELECT
+                    TIMESTAMPDIFF(
+                        SECOND,
+                        created_at,
+                        NOW()
+                    ) AS seconds_passed
+                FROM orders
+                WHERE id = %s AND customer_id = %s
+            """, (order["id"], session["user_id"]))
+
+            time_result = time_cursor.fetchone()
+            time_cursor.close()
+
+            seconds_passed = (
+                time_result["seconds_passed"]
+                if time_result else None
+            )
+
+            order["can_cancel"] = (
+                seconds_passed is not None
+                and 0 <= seconds_passed <= 86400
+                and order["order_status"] not in (
+                    "Cancelled",
+                    "Completed",
+                    "Sent"
+                )
+            )
+
+    finally:
+        connection.close()
+
+    return render_template("my_orders.html", orders=orders)
+
+#-----------------cancellation route----------------
+@app.route("/cancel-order/<int:order_id>", methods=["POST"])
+def cancel_order(order_id):
+
+    if session.get("role") != "customer":
+        flash("Please sign in to cancel an order.")
+        return redirect(url_for("login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        connection.start_transaction()
+
+        cursor.execute("""
+            SELECT id, order_number, order_status,
+                   TIMESTAMPDIFF(SECOND, created_at, NOW()) AS seconds_passed
+            FROM orders
+            WHERE id = %s AND customer_id = %s
+            FOR UPDATE
+        """, (order_id, session["user_id"]))
+
+        order = cursor.fetchone()
+
+        if not order:
+            connection.rollback()
+            flash("Order not found.")
+            return redirect(url_for("my_orders"))
+
+        if order["order_status"] in ("Cancelled", "Completed", "Sent"):
+            connection.rollback()
+            flash("This order can no longer be cancelled.")
+            return redirect(url_for("my_orders"))
+
+        if order["seconds_passed"] is None or not (
+            0 <= order["seconds_passed"] <= 86400
+        ):
+            connection.rollback()
+            flash("The 24-hour cancellation period has expired.")
+            return redirect(url_for("my_orders"))
+
+        cursor.execute("""
+            UPDATE orders
+            SET order_status = 'Cancelled'
+            WHERE id = %s AND customer_id = %s
+        """, (order_id, session["user_id"]))
+
+        cursor.execute("""
+            INSERT INTO order_tracking (order_id, status, note)
+            VALUES (%s, %s, %s)
+        """, (
+            order_id,
+            "Cancelled",
+            "The customer cancelled this order."
+        ))
+
+        connection.commit()
+        flash("Your order has been cancelled.")
+
+    except Exception:
+        connection.rollback()
+        app.logger.exception("Order cancellation failed")
+        flash("Unable to cancel your order. Please try again.")
+
+    finally:
+        cursor.close()
+        connection.close()
+
+    return redirect(url_for("my_orders"))
+
+# ---------------- ORDER PHOTO UPLOAD ----------------
+
+ORDER_UPLOAD_FOLDER = os.path.join(
+    app.static_folder,
+    "uploads",
+    "orders"
+)
+
+os.makedirs(ORDER_UPLOAD_FOLDER, exist_ok=True)
+
+ORDER_ALLOWED_EXTENSIONS = {
+    "png", "jpg", "jpeg", "webp"
+}
+
+ORDER_STAGES = [
+    "Pending",
+    "Items Created",
+    "Customized",
+    "Photo Sent",
+    "Packed",
+    "Sent",
+    "Completed"
+]
+
+
+def allowed_order_image(filename):
+    return (
+        "." in filename
+        and filename.rsplit(".", 1)[1].lower()
+        in ORDER_ALLOWED_EXTENSIONS
+    )
+
+# ---------------- CUSTOMER CUSTOMIZATION REQUEST ----------------
 
 @app.route("/customization-request", methods=["POST"])
 def customization_request():
 
-    order_id = request.form.get("order_id", "").strip()
+    if session.get("role") != "customer":
+        flash("Please sign in with your customer account.")
+        return redirect(url_for("login"))
+
+    order_number = request.form.get("order_id", "").strip()
     product = request.form.get("product", "").strip()
     colours = request.form.get("colours", "").strip()
     details = request.form.get("details", "").strip()
 
-    if not order_id or not product or not colours:
+    if not order_number or not product or not colours:
         flash("Please fill in all required fields.")
         return redirect(url_for("contact"))
 
     connection = get_db_connection()
-    cursor = connection.cursor()
+    cursor = connection.cursor(dictionary=True)
 
     try:
+        # Confirm this order belongs to the logged-in customer.
+        cursor.execute("""
+            SELECT id
+            FROM orders
+            WHERE order_number = %s
+              AND customer_id = %s
+        """, (
+            order_number,
+            session["user_id"]
+        ))
+
+        order = cursor.fetchone()
+
+        if not order:
+            flash("Order not found in your account.")
+            return redirect(url_for("contact"))
+
         cursor.execute("""
             INSERT INTO customization_requests
             (order_id, product, colours, details)
             VALUES (%s, %s, %s, %s)
-        """, (order_id, product, colours, details))
+        """, (
+            order_number,
+            product,
+            colours,
+            details
+        ))
 
         connection.commit()
 
         flash("Your customization request has been submitted!")
+
+    except Exception:
+        connection.rollback()
+        app.logger.exception("Customization request failed")
+        flash("Unable to submit your customization request.")
 
     finally:
         cursor.close()

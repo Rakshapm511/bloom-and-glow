@@ -45,17 +45,37 @@
 
 <body>
     <div class="success-box">
+
         <h1>🌷 Thank You!</h1>
 
         <h2>Your order details were submitted.</h2>
 
         <p>Thank you, {{ customer_name }}!</p>
+
         <p>Payment Status: {{ payment_status }}</p>
-        <p>Payment method: {{ payment_method }}</p>
 
-        <p>We appreciate your shopping with Bloom & Glow.</p>
+        <p>Payment Method: {{ payment_method }}</p>
 
-        <a href="{{ url_for('home') }}">Continue Shopping</a>
+        <p>
+            <strong>Your Order ID:</strong>
+            {{ order_number }}
+        </p>
+
+        <p>
+            You can track your order and view your product details
+            from the My Orders page.
+        </p>
+
+        <a href="{{ url_for('my_orders') }}">
+            📦 Track My Orders
+        </a>
+
+        <a href="{{ url_for('home') }}">
+            Continue Shopping
+        </a>
+
+        <p>We appreciate your shopping with Bloom & Glow. 💗</p>
+
     </div>
 </body>
 </html>

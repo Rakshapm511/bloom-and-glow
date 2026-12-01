@@ -1,455 +1,608 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bloom & Glow | Handmade Creations</title>
+
     <style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: 'Georgia', serif;
-    scroll-behavior: smooth;
-}
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: 'Georgia', serif;
+        scroll-behavior: smooth;
+    }
 
-body {
-    background: #fffaf7;
-    color: #684c4c;
-}
+    body {
+        background: #fffaf7;
+        color: #684c4c;
+    }
 
-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 22px 8%;
-    background: #fce8e8;
-}
+    /* ================= HEADER ================= */
 
-.logo {
-    font-size: 25px;
-    font-weight: bold;
-    color: #b75d78;
-}
-
-nav a {
-    text-decoration: none;
-    color: #684c4c;
-    margin-left: 22px;
-    font-size: 15px;
-}
-
-nav a:hover {
-    color: #d16c91;
-}
-
-.hero {
-    min-height: 470px;
-    display: flex;
-    justify-content: space-around;
-    align-items: center;
-    padding: 60px 10%;
-    background: linear-gradient(120deg, #fce3e8, #fff0e5);
-}
-
-.tagline {
-    color: #bf6a83;
-    letter-spacing: 3px;
-    margin-bottom: 20px;
-}
-
-.hero h1 {
-    font-size: 55px;
-    color: #a64f6d;
-    margin-bottom: 20px;
-}
-
-.hero p {
-    line-height: 1.8;
-    margin-bottom: 25px;
-}
-
-.hero-image {
-    font-size: 90px;
-}
-
-.btn, .order {
-    display: inline-block;
-    text-decoration: none;
-    background: #bd6c85;
-    color: white;
-    padding: 13px 25px;
-    border-radius: 30px;
-}
-
-.btn:hover, .order:hover {
-    background: #93445f;
-}
-
-.shop {
-    padding: 75px 8%;
-    text-align: center;
-}
-
-.shop h2, .about h2, .contact h2 {
-    font-size: 32px;
-    color: #b75d78;
-    margin-bottom: 15px;
-}
-
-.subtitle {
-    margin-bottom: 40px;
-}
-
-.products {
-    display: flex;
-    gap: 25px;
-    justify-content: center;
-}
-
-.card {
-    background: white;
-    padding: 30px 20px;
-    border-radius: 20px;
-    flex: 1;
-    box-shadow: 0 5px 20px #e9cfd4;
-    transition: 0.3s;
-}
-
-.card:hover {
-    transform: translateY(-8px);
-}
-
-.product-img {
-    font-size: 75px;
-    margin-bottom: 20px;
-}
-
-.card h3 {
-    margin-bottom: 12px;
-    color: #a64f6d;
-}
-
-.card p {
-    margin-bottom: 15px;
-    line-height: 1.6;
-}
-
-.card h4 {
-    color: #c05e7e;
-    font-size: 23px;
-    margin-bottom: 20px;
-}
-
-.about, .contact {
-    padding: 65px 15%;
-    text-align: center;
-    background: #fce8e8;
-    line-height: 2;
-}
-
-footer {
-    padding: 22px;
-    text-align: center;
-    background: #b75d78;
-    color: white;
-}
-
-@media (max-width: 768px) {
-    header {
+    .main-header {
+        width: 100%;
+        padding: 18px 6%;
+        background: #fce8e8;
+        display: flex;
         flex-direction: column;
+        gap: 18px;
+    }
+
+    /* Top row */
+    .header-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
         gap: 20px;
     }
 
-    nav a {
-        margin: 7px;
-        display: inline-block;
+    .logo {
+        font-size: 28px;
+        font-weight: bold;
+        color: #b75d78;
+        white-space: nowrap;
     }
 
+    /* Account section */
+    .account-buttons {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 14px;
+        flex-wrap: wrap;
+    }
+
+    .welcome-text {
+        color: #684c4c;
+        font-size: 14px;
+    }
+
+    .auth-btn {
+        display: inline-block;
+        background: #bd6c85;
+        color: white;
+        text-decoration: none;
+        padding: 11px 20px;
+        border-radius: 25px;
+        font-size: 14px;
+        transition: 0.3s;
+        white-space: nowrap;
+    }
+
+    .auth-btn:hover {
+        background: #93445f;
+    }
+
+    /* Navigation */
+    .main-nav {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding-top: 15px;
+        border-top: 1px solid #efd2d8;
+    }
+
+    .main-nav a {
+        text-decoration: none;
+        color: #684c4c;
+        padding: 10px 15px;
+        font-size: 15px;
+        border-radius: 25px;
+        transition: 0.3s;
+        white-space: nowrap;
+    }
+
+    .main-nav a:hover {
+        color: #b75d78;
+        background: #f9dce3;
+    }
+
+    /* Highlighted Seller Dashboard */
+    .main-nav .seller-dashboard-btn {
+        background: #b75d78;
+        color: white !important;
+        padding: 12px 23px;
+        font-weight: bold;
+        border-radius: 30px;
+        box-shadow: 0 4px 12px rgba(183, 93, 120, 0.25);
+        border: 2px solid #b75d78;
+    }
+
+    .main-nav .seller-dashboard-btn:hover {
+        background: #93445f;
+        border-color: #93445f;
+        color: white !important;
+        transform: translateY(-2px);
+    }
+
+    /* ================= HERO ================= */
+
     .hero {
-        flex-direction: column;
-        text-align: center;
-        gap: 40px;
+        min-height: 470px;
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        padding: 60px 10%;
+        background: linear-gradient(120deg, #fce3e8, #fff0e5);
+    }
+
+    .tagline {
+        color: #bf6a83;
+        letter-spacing: 3px;
+        margin-bottom: 20px;
     }
 
     .hero h1 {
-        font-size: 40px;
+        font-size: 55px;
+        color: #a64f6d;
+        margin-bottom: 20px;
+    }
+
+    .hero p {
+        line-height: 1.8;
+        margin-bottom: 25px;
+    }
+
+    .hero-image {
+        font-size: 90px;
+    }
+
+    .btn, .order {
+        display: inline-block;
+        text-decoration: none;
+        background: #bd6c85;
+        color: white;
+        padding: 13px 25px;
+        border-radius: 30px;
+        transition: 0.3s;
+    }
+
+    .btn:hover, .order:hover {
+        background: #93445f;
+    }
+
+    /* ================= SHOP ================= */
+
+    .shop {
+        padding: 75px 8%;
+        text-align: center;
+    }
+
+    .shop h2, .about h2, .contact h2 {
+        font-size: 32px;
+        color: #b75d78;
+        margin-bottom: 15px;
+    }
+
+    .subtitle {
+        margin-bottom: 40px;
     }
 
     .products {
-        flex-direction: column;
+        display: flex;
+        gap: 25px;
+        justify-content: center;
     }
-}
 
-/* Add to Cart Button */
+    .card {
+        background: white;
+        padding: 30px 20px;
+        border-radius: 20px;
+        flex: 1;
+        box-shadow: 0 5px 20px #e9cfd4;
+        transition: 0.3s;
+    }
 
-.add-cart-btn {
-    background: #bd6c85;
-    color: white;
-    border: none;
-    padding: 14px 25px;
-    border-radius: 30px;
-    font-size: 15px;
-    cursor: pointer;
-    margin-top: 15px;
-    transition: 0.3s;
-}
+    .card:hover {
+        transform: translateY(-8px);
+    }
 
-.add-cart-btn:hover {
-    background: #93445f;
-    transform: scale(1.04);
-}
+    .product-img {
+        font-size: 75px;
+        margin-bottom: 20px;
+    }
 
-/* Cart Link */
+    .card h3 {
+        margin-bottom: 12px;
+        color: #a64f6d;
+    }
 
-.cart-link {
-    position: fixed;
-    top: 20px;
-    right: 25px;
-    z-index: 1000;
-    background: #bd6c85;
-    color: white;
-    padding: 13px 22px;
-    border-radius: 30px;
-    text-decoration: none;
-    box-shadow: 0 4px 15px #e9cfd4;
-}
+    .card p {
+        margin-bottom: 15px;
+        line-height: 1.6;
+    }
 
-/* Videos Section */
+    .card h4 {
+        color: #c05e7e;
+        font-size: 23px;
+        margin-bottom: 20px;
+    }
 
-.videos {
-    padding: 70px 8%;
-    text-align: center;
-}
+    /* Add to Cart */
+    .add-cart-btn {
+        background: #bd6c85;
+        color: white;
+        border: none;
+        padding: 14px 25px;
+        border-radius: 30px;
+        font-size: 15px;
+        cursor: pointer;
+        margin-top: 15px;
+        transition: 0.3s;
+    }
 
-.videos h2,
-.reviews h2 {
-    color: #b75d78;
-    font-size: 32px;
-    margin-bottom: 15px;
-}
+    .add-cart-btn:hover {
+        background: #93445f;
+        transform: scale(1.04);
+    }
 
-.video-container {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 25px;
-    margin-top: 35px;
-}
+    /* Cart Link */
+    .cart-link {
+        position: fixed;
+        top: 20px;
+        right: 25px;
+        z-index: 1000;
+        background: #bd6c85;
+        color: white;
+        padding: 13px 22px;
+        border-radius: 30px;
+        text-decoration: none;
+        box-shadow: 0 4px 15px #e9cfd4;
+    }
 
-.video-card {
-    background: white;
-    padding: 15px;
-    border-radius: 18px;
-    box-shadow: 0 5px 20px #e9cfd4;
-}
+    /* ================= VIDEOS ================= */
 
-.video-card video {
-    width: 100%;
-    height: 250px;
-    object-fit: cover;
-    border-radius: 12px;
-}
+    .videos {
+        padding: 70px 8%;
+        text-align: center;
+    }
 
-.video-card h3 {
-    color: #a64f6d;
-    margin-top: 12px;
-}
+    .videos h2, .reviews h2 {
+        color: #b75d78;
+        font-size: 32px;
+        margin-bottom: 15px;
+    }
 
-/* Customer Reviews */
+    .video-container {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 25px;
+        margin-top: 35px;
+    }
 
-.reviews {
-    padding: 70px 8%;
-    text-align: center;
-    background: #fff0f2;
-}
+    .video-card {
+        background: white;
+        padding: 15px;
+        border-radius: 18px;
+        box-shadow: 0 5px 20px #e9cfd4;
+    }
 
-.review-container {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 25px;
-    margin-top: 35px;
-}
+    .video-card video {
+        width: 100%;
+        height: 250px;
+        object-fit: cover;
+        border-radius: 12px;
+    }
 
-.review-card {
-    background: white;
-    padding: 25px;
-    border-radius: 18px;
-    box-shadow: 0 5px 20px #e9cfd4;
-}
+    .video-card h3 {
+        color: #a64f6d;
+        margin-top: 12px;
+    }
 
-.review-card h3 {
-    color: #a64f6d;
-    margin-bottom: 12px;
-}
+    /* ================= REVIEWS ================= */
 
-.stars {
-    color: #e6a23c;
-    font-size: 22px;
-    margin-bottom: 12px;
-}
+    .reviews {
+        padding: 70px 8%;
+        text-align: center;
+        background: #fff0f2;
+    }
 
-/* About Section */
-
-.about {
-    padding: 75px 15%;
-    text-align: center;
-    background: #fce8e8;
-}
-
-.about p {
-    font-size: 17px;
-}
-
-/* Contact Section */
-
-.contact {
-    padding: 70px 10%;
-    text-align: center;
-}
-
-.contact-links {
-    margin-top: 25px;
-}
-
-.contact-links a {
-    display: inline-block;
-    margin: 10px;
-    padding: 13px 25px;
-    background: #bd6c85;
-    color: white;
-    text-decoration: none;
-    border-radius: 30px;
-    transition: 0.3s;
-}
-
-.contact-links a:hover {
-    background: #93445f;
-    transform: translateY(-3px);
-}
-
-@media (max-width: 768px) {
-    .video-container,
     .review-container {
-        grid-template-columns: 1fr;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 25px;
+        margin-top: 35px;
     }
-}
-.account-buttons {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 12px;
-    padding: 15px 30px;
-    background: #fffaf7;
-}
 
-.account-buttons span {
-    color: #684c4c;
-}
-
-.auth-btn {
-    background: #bd6c85;
-    color: white;
-    text-decoration: none;
-    padding: 10px 20px;
-    border-radius: 25px;
-    font-size: 14px;
-}
-
-.auth-btn:hover {
-    background: #93445f;
-}
-
-@media(max-width: 600px) {
-    .account-buttons {
-        flex-wrap: wrap;
-        padding: 12px;
+    .review-card {
+        background: white;
+        padding: 25px;
+        border-radius: 18px;
+        box-shadow: 0 5px 20px #e9cfd4;
     }
-}
+
+    .review-card h3 {
+        color: #a64f6d;
+        margin-bottom: 12px;
+    }
+
+    .stars {
+        color: #e6a23c;
+        font-size: 22px;
+        margin-bottom: 12px;
+    }
+
+    /* ================= ABOUT ================= */
+
+    .about {
+        padding: 75px 15%;
+        text-align: center;
+        background: #fce8e8;
+        line-height: 2;
+    }
+
+    .about p {
+        font-size: 17px;
+    }
+
+    /* ================= CONTACT ================= */
+
+    .contact {
+        padding: 70px 10%;
+        text-align: center;
+        line-height: 2;
+    }
+
+    .contact-links {
+        margin-top: 25px;
+    }
+
+    .contact-links a {
+        display: inline-block;
+        margin: 10px;
+        padding: 13px 25px;
+        background: #bd6c85;
+        color: white;
+        text-decoration: none;
+        border-radius: 30px;
+        transition: 0.3s;
+    }
+
+    .contact-links a:hover {
+        background: #93445f;
+        transform: translateY(-3px);
+    }
+
+    /* ================= FOOTER ================= */
+
+    footer {
+        padding: 22px;
+        text-align: center;
+        background: #b75d78;
+        color: white;
+    }
+
+    /* ================= RESPONSIVE ================= */
+
+    @media (max-width: 900px) {
+        .header-top {
+            flex-direction: column;
+        }
+
+        .account-buttons {
+            justify-content: center;
+        }
+
+        .main-nav {
+            gap: 6px;
+        }
+
+        .hero {
+            flex-direction: column;
+            text-align: center;
+            gap: 40px;
+        }
+
+        .hero h1 {
+            font-size: 40px;
+        }
+
+        .products {
+            flex-direction: column;
+        }
+
+        .video-container,
+        .review-container {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 600px) {
+        .main-header {
+            padding: 18px 4%;
+        }
+
+        .logo {
+            font-size: 24px;
+        }
+
+        .main-nav a {
+            font-size: 13px;
+            padding: 8px 10px;
+        }
+
+        .hero h1 {
+            font-size: 34px;
+        }
+
+        .hero-image {
+            font-size: 65px;
+        }
+
+        .about {
+            padding: 55px 8%;
+        }
+    }
     </style>
 </head>
+
 <body>
 
-<header>
-    <div class="logo">Bloom & Glow 🌷</div>
-   <div class="account-buttons">
+<!-- ================= HEADER ================= -->
 
-    {% if session.get('user_id') %}
+<header class="main-header">
 
-        <span>
-            Welcome, {{ session.get('name') }}
-        </span>
+    <div class="header-top">
 
-        <a href="{{ url_for('logout') }}" class="auth-btn">
-            Sign Out
+        <div class="logo">
+            Bloom & Glow 🌷
+        </div>
+
+        <div class="account-buttons">
+
+            {% if session.get('user_id') %}
+
+                <span class="welcome-text">
+                    Welcome, {{ session.get('name') }}
+                </span>
+
+                <a href="{{ url_for('logout') }}" class="auth-btn">
+                    Sign Out
+                </a>
+
+            {% else %}
+
+                <a href="{{ url_for('login') }}" class="auth-btn">
+                    Sign In
+                </a>
+
+                <a href="{{ url_for('signup') }}" class="auth-btn">
+                    Create Account
+                </a>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+<nav class="main-nav">
+
+    <a href="{{ url_for('home') }}">Home</a>
+
+    <a href="{{ url_for('videos') }}">Videos</a>
+
+    <a href="{{ url_for('reviews') }}">Customer Reviews</a>
+
+    <a href="{{ url_for('about') }}">About</a>
+
+    <a href="{{ url_for('contact') }}">Contact</a>
+
+    {% if session.get('role') == 'customer' %}
+
+        <a href="{{ url_for('cart') }}">🛒 Cart</a>
+
+        <a href="{{ url_for('my_orders') }}">📦 My Orders</a>
+
+    {% endif %}
+
+    {% if session.get('role') == 'seller' %}
+
+        <a href="{{ url_for('seller_dashboard') }}"
+           class="seller-dashboard-btn">
+            ♡ Seller Dashboard
         </a>
 
-    {% else %}
-
-        <a href="{{ url_for('login') }}" class="auth-btn">
-            Sign In
-        </a>
-
-        <a href="{{ url_for('signup') }}" class="auth-btn">
-            Create Account
+        <a href="{{ url_for('seller_orders') }}">
+            📦 Manage Orders
         </a>
 
     {% endif %}
 
-</div>
-
-<nav>
-    <a href="{{ url_for('home') }}">Home</a>
-    <a href="{{ url_for('videos') }}">Videos</a>
-    <a href="{{ url_for('reviews') }}">Customer Reviews</a>
-    <a href="{{ url_for('about') }}">About</a>
-    <a href="{{ url_for('contact') }}">Contact</a>
-    <a href="{{ url_for('cart') }}">🛒 Cart</a>
 </nav>
+
 </header>
 
+<!-- ================= HERO ================= -->
+
 <section class="hero" id="home">
+
     <div>
         <p class="tagline">HANDMADE WITH LOVE ♡</p>
+
         <h1>Little Things,<br>Made with Love.</h1>
-        <p>Beautiful handmade flowers, cute candles and
-        special gifts made just for you.</p>
+
+        <p>
+            Beautiful handmade flowers, cute candles and
+            special gifts made just for you.
+        </p>
+
         <a href="#shop" class="btn">Explore Collection</a>
     </div>
-    <div class="hero-image">🌸 🕯️ 🌷</div>
+
+    <div class="hero-image">
+        🌸 🕯️ 🌷
+    </div>
+
 </section>
 
+<!-- ================= SHOP ================= -->
+
 <section class="shop" id="shop">
+
     <h2>Our Lovely Collection</h2>
+
     <p class="subtitle">Made by hand, filled with love.</p>
 
     <div class="products">
 
         <div class="card">
+
             <div class="product-img">🌷</div>
+
             <h3>Pipe Cleaner Flowers</h3>
+
             <p>Beautiful handmade flower bouquets.</p>
-            <a href="{{ url_for('flowers') }}" class="btn"> Explore Flowers and Order Now</a>
+
+            <a href="{{ url_for('flowers') }}" class="btn">
+                Explore Flowers and Order Now
+            </a>
+
         </div>
 
         <div class="card">
+
             <div class="product-img">🕯️</div>
+
             <h3>Handmade Candles</h3>
+
             <p>Lovely candles for your special moments.</p>
-            <a href="{{ url_for('candles') }}" class="btn">Explore Collection and Order Now</a>
+
+            <a href="{{ url_for('candles') }}" class="btn">
+                Explore Collection and Order Now
+            </a>
+
         </div>
 
         <div class="card">
+
             <div class="product-img">💐</div>
+
             <h3>Mini Bouquets</h3>
+
             <p>Adorable little gifts for your loved ones.</p>
-            <a href="{{ url_for('bouquets') }}" class="btn">Explore Collection and Order Now</a>
+
+            <a href="{{ url_for('bouquets') }}" class="btn">
+                Explore Collection and Order Now
+            </a>
+
         </div>
 
     </div>
+
 </section>
 
+<!-- ================= ABOUT ================= -->
+
 <section class="about" id="about">
+
     <h2>Our Story ♡</h2>
+
     <p>
         Welcome to Bloom & Glow! We are a small handmade
         business creating beautiful pipe cleaner flowers,
@@ -457,17 +610,29 @@ footer {
         made with creativity, care and lots of love.
         Thank you for supporting our little business!
     </p>
+
 </section>
+
+<!-- ================= CONTACT ================= -->
 
 <section class="contact" id="contact">
+
     <h2>Let's Connect 💌</h2>
+
     <p>Have a custom order in mind? We would love to hear from you!</p>
+
     <p>Instagram: @__rakshapm__</p>
+
     <p>WhatsApp: +91 6363831229</p>
+
 </section>
 
+<!-- ================= FOOTER ================= -->
+
 <footer>
+
     <p>© 2026 Bloom & Glow | Handmade with ♡</p>
+
 </footer>
 
 </body>

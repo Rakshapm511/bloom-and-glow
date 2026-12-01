@@ -1,0 +1,369 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Manage Orders | Bloom & Glow</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    font-family: Georgia, serif;
+}
+
+body {
+    margin: 0;
+    padding: 30px 5%;
+    background: #fffaf7;
+    color: #684c4c;
+}
+
+h1, h2 {
+    color: #593d46;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+a, button {
+    cursor: pointer;
+}
+
+.btn {
+    display: inline-block;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 7px;
+    background: #c87991;
+    color: white;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.order-card {
+    background: white;
+    padding: 22px;
+    margin: 20px 0;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px #00000010;
+    border: 1px solid #f0dedf;
+}
+
+.order-card h3 {
+    color: #a65e78;
+}
+
+.order-card input,
+.order-card select,
+.order-card textarea {
+    width: 100%;
+    padding: 10px;
+    margin: 7px 0 14px;
+    border: 1px solid #dfc4ca;
+    border-radius: 6px;
+}
+
+.order-card img {
+    width: 120px;
+    height: 120px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin: 8px;
+}
+
+form {
+    margin-top: 15px;
+}
+
+.section {
+    margin-top: 40px;
+}
+
+.flash {
+    padding: 12px;
+    background: #fce9ef;
+    border-radius: 8px;
+    margin-bottom: 15px;
+}
+
+small {
+    color: #947b80;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div>
+        <h1>📦 Manage Orders</h1>
+        <p>Bloom & Glow Seller Dashboard</p>
+    </div>
+
+    <a href="{{ url_for('seller_dashboard') }}" class="btn">
+        Back to Products
+    </a>
+</header>
+
+{% with messages = get_flashed_messages() %}
+    {% for message in messages %}
+        <div class="flash">{{ message }}</div>
+    {% endfor %}
+{% endwith %}
+
+
+<!-- PENDING ORDERS -->
+
+<section class="section">
+
+<h2>⏳ Pending Orders</h2>
+
+{% if pending_orders %}
+
+    {% for order in pending_orders %}
+
+    <div class="order-card">
+
+        <h3>Order {{ order.order_number }}</h3>
+
+        <p><strong>Customer:</strong>
+            {{ order.customer_name }}
+        </p>
+
+        <p><strong>Phone:</strong>
+            {{ order.phone }}
+        </p>
+
+        <p><strong>Address:</strong>
+            {{ order.address }}, {{ order.city }},
+            {{ order.pincode }}
+        </p>
+
+        <p><strong>Total:</strong>
+            ₹{{ order.total_amount }}
+        </p>
+
+        <p><strong>Payment:</strong>
+            {{ order.payment_method }}
+            ({{ order.payment_status }})
+        </p>
+
+        <p><strong>Current Stage:</strong>
+            {{ order.latest_stage or order.order_status }}
+        </p>
+
+        <h4>Ordered Items</h4>
+
+        {% for item in items_by_order.get(order.id, []) %}
+
+            <p>
+                {{ item.product_name }}
+                × {{ item.quantity }}
+                — ₹{{ item.line_total }}
+            </p>
+
+            {% if item.product_image %}
+                <img
+                    src="{{ url_for('static', filename=item.product_image) }}"
+                    alt="Ordered product"
+                >
+            {% endif %}
+
+        {% endfor %}
+
+        <hr>
+
+        <h4>Update Order Progress</h4>
+
+        <form
+            action="{{ url_for('update_order_stage', order_id=order.id) }}"
+            method="POST"
+        >
+
+            <label>Order Stage</label>
+
+            <select name="status" required>
+                <option value="">Select stage</option>
+
+                <option>Items Created</option>
+                <option>Customized</option>
+                <option>Packed</option>
+                <option>Completed</option>
+            </select>
+
+            <textarea
+                name="note"
+                placeholder="Additional notes (optional)"
+            ></textarea>
+
+            <button class="btn" type="submit">
+                Update Progress
+            </button>
+
+        </form>
+
+        <hr>
+
+        <h4>📸 Upload Finished Product Photo</h4>
+
+        <form
+            action="{{ url_for('upload_order_photo', order_id=order.id) }}"
+            method="POST"
+            enctype="multipart/form-data"
+        >
+
+            <input
+                type="file"
+                name="photo"
+                accept=".png,.jpg,.jpeg,.webp"
+                required
+            >
+
+            <button class="btn" type="submit">
+                Upload & Share Photo
+            </button>
+
+        </form>
+
+        <hr>
+
+        <h4>🚚 Dispatch Information</h4>
+
+        <form
+            action="{{ url_for('update_dispatch', order_id=order.id) }}"
+            method="POST"
+        >
+
+            <input
+                type="text"
+                name="courier_name"
+                placeholder="Courier name"
+            >
+
+            <input
+                type="text"
+                name="tracking_number"
+                placeholder="Tracking number"
+            >
+
+            <button class="btn" type="submit">
+                Save Dispatch Details
+            </button>
+
+        </form>
+
+        <small>Order placed: {{ order.created_at }}</small>
+
+    </div>
+
+    {% endfor %}
+
+{% else %}
+
+    <p>No pending orders.</p>
+
+{% endif %}
+
+</section>
+
+
+<!-- COMPLETED ORDERS -->
+
+<section class="section">
+
+<h2>✅ Completed Orders</h2>
+
+{% if completed_orders %}
+
+    {% for order in completed_orders %}
+
+    <div class="order-card">
+
+        <h3>{{ order.order_number }}</h3>
+
+        <p>Customer: {{ order.customer_name }}</p>
+
+        <p>Phone: {{ order.phone }}</p>
+
+        <p>Total: ₹{{ order.total_amount }}</p>
+
+        <p>Payment: {{ order.payment_method }}</p>
+
+        <p>Status: {{ order.order_status }}</p>
+
+        <h4>Ordered Items</h4>
+
+        {% for item in items_by_order.get(order.id, []) %}
+
+            <p>
+                {{ item.product_name }}
+                × {{ item.quantity }}
+            </p>
+
+        {% endfor %}
+
+    </div>
+
+    {% endfor %}
+
+{% else %}
+
+    <p>No completed orders yet.</p>
+
+{% endif %}
+
+</section>
+
+
+<!-- CUSTOMIZATION REQUESTS -->
+
+<section class="section">
+
+<h2>🎨 Custom Colour Requests</h2>
+
+{% if customization_requests %}
+
+    {% for custom in customization_requests %}
+
+    <div class="order-card">
+
+        <p><strong>Order Number:</strong>
+            {{ custom.order_id }}
+        </p>
+
+        <p><strong>Product:</strong>
+            {{ custom.product }}
+        </p>
+
+        <p><strong>Requested Colours:</strong>
+            {{ custom.colours }}
+        </p>
+
+        <p><strong>Details:</strong>
+            {{ custom.details or "No additional details" }}
+        </p>
+
+        <small>{{ custom.created_at }}</small>
+
+    </div>
+
+    {% endfor %}
+
+{% else %}
+
+    <p>No customization requests.</p>
+
+{% endif %}
+
+</section>
+
+</body>
+</html>
