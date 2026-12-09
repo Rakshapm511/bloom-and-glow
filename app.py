@@ -1,6 +1,11 @@
 import os
 import json
 import mysql.connector
+import hashlib
+import secrets
+import smtplib
+
+from email.message import EmailMessage
 from functools import wraps
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -83,6 +88,85 @@ def get_db_connection():
         password=os.getenv("DB_PASSWORD"),
         database=os.getenv("DB_NAME", "bloom_glow")
     )
+
+
+# ---------------- PASSWORD RESET CONFIGURATION ----------------
+
+RESET_EXPIRY_MINUTES = 15
+MAX_OTP_ATTEMPTS = 5
+MAX_RESET_EMAILS_PER_HOUR = 3
+
+
+def hash_reset_token(token):
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def get_reset_csrf_token():
+    if "password_reset_csrf" not in session:
+        session["password_reset_csrf"] = secrets.token_urlsafe(32)
+
+    return session["password_reset_csrf"]
+
+
+def valid_reset_csrf_token():
+    expected = session.get("password_reset_csrf", "")
+    submitted = request.form.get("csrf_token", "")
+
+    return (
+        bool(expected)
+        and bool(submitted)
+        and secrets.compare_digest(expected, submitted)
+    )
+
+
+def send_password_reset_email(recipient, reset_url, otp):
+
+    smtp_host = os.getenv("SMTP_HOST")
+    smtp_port = int(os.getenv("SMTP_PORT", "587"))
+    smtp_username = os.getenv("SMTP_USERNAME")
+    smtp_password = os.getenv("SMTP_PASSWORD")
+    smtp_from = os.getenv("SMTP_FROM", smtp_username)
+
+    if not all([
+        smtp_host,
+        smtp_username,
+        smtp_password,
+        smtp_from
+    ]):
+        raise RuntimeError("Email configuration is incomplete.")
+
+    message = EmailMessage()
+
+    message["Subject"] = "Bloom & Glow - Password Reset"
+    message["From"] = smtp_from
+    message["To"] = recipient
+
+    message.set_content(f"""Hello,
+
+We received a request to reset your Bloom & Glow password.
+
+You can reset it in either of two ways:
+
+OPTION 1: Click this link to go straight to the reset page:
+{reset_url}
+
+OPTION 2: Enter this 6-digit OTP on the Bloom & Glow website
+(on the page that opened after you entered your email):
+
+{otp}
+
+This expires in {RESET_EXPIRY_MINUTES} minutes.
+
+If you did not request this, you can safely ignore this email.
+
+Bloom & Glow Team
+""")
+
+    with smtplib.SMTP(smtp_host, smtp_port, timeout=20) as server:
+        server.starttls()
+        server.login(smtp_username, smtp_password)
+        server.send_message(message)
+
 # ---------------- SELLER AUTHENTICATION ----------------
 def seller_required(function):
 
@@ -158,6 +242,418 @@ def login():
         next_page=next_page
     )
 
+
+# ---------------- FORGOT PASSWORD ----------------
+
+@app.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+
+    if request.method == "GET":
+        return render_template(
+            "forgot_password.html",
+            csrf_token=get_reset_csrf_token()
+        )
+
+    if not valid_reset_csrf_token():
+        flash("Invalid request. Please try again.")
+        return redirect(url_for("forgot_password"))
+
+    email = request.form.get("email", "").strip().lower()
+
+    if not email or len(email) > 254:
+        flash("If an account exists for that email, a reset email will be sent.")
+        return redirect(url_for("forgot_password"))
+
+    connection = None
+    cursor = None
+    request_id = 0
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True, buffered=True)
+
+        cursor.execute("""
+            SELECT id, email
+            FROM users
+            WHERE email = %s
+        """, (email,))
+
+        user = cursor.fetchone()
+
+        if user:
+
+            # Limit reset emails to 3 per account per hour.
+            cursor.execute("""
+                SELECT COUNT(*) AS request_count
+                FROM password_reset_requests
+                WHERE user_id = %s
+                  AND created_at >=
+                      UTC_TIMESTAMP() - INTERVAL 1 HOUR
+            """, (user["id"],))
+
+            count_result = cursor.fetchone()
+
+            if count_result["request_count"] < MAX_RESET_EMAILS_PER_HOUR:
+
+                # Invalidate previous unused reset requests.
+                cursor.execute("""
+                    UPDATE password_reset_requests
+                    SET used_at = UTC_TIMESTAMP()
+                    WHERE user_id = %s
+                      AND used_at IS NULL
+                """, (user["id"],))
+
+                # Generate a random reset link token and 6-digit OTP.
+                token = secrets.token_urlsafe(32)
+                otp = f"{secrets.randbelow(1000000):06d}"
+
+                token_hash = hash_reset_token(token)
+                otp_hash = generate_password_hash(otp)
+
+                cursor.execute("""
+                    INSERT INTO password_reset_requests
+                    (
+                        user_id,
+                        token_hash,
+                        otp_hash,
+                        attempts,
+                        created_at,
+                        expires_at
+                    )
+                    VALUES (
+                        %s,
+                        %s,
+                        %s,
+                        0,
+                        UTC_TIMESTAMP(),
+                        DATE_ADD(UTC_TIMESTAMP(), INTERVAL 15 MINUTE)
+                    )
+                """, (
+                    user["id"],
+                    token_hash,
+                    otp_hash
+                ))
+                request_id = cursor.lastrowid
+                connection.commit()
+
+                base_url = os.getenv(
+                    "APP_BASE_URL",
+                    request.url_root.rstrip("/")
+                ).rstrip("/")
+
+                reset_url = (
+                    base_url
+                    + url_for("reset_password", token=token)
+                )
+
+                try:
+                    send_password_reset_email(
+                        user["email"],
+                        reset_url,
+                        otp
+                    )
+
+                except Exception:
+                    app.logger.exception(
+                        "Password reset email could not be sent."
+                    )
+
+                    # Invalidate the token if email delivery fails.
+                    cursor.execute("""
+                        UPDATE password_reset_requests
+                        SET used_at = UTC_TIMESTAMP()
+                        WHERE token_hash = %s
+                    """, (token_hash,))
+
+                    connection.commit()
+
+    except Exception:
+        if connection:
+            connection.rollback()
+
+        app.logger.exception("Forgot password request failed.")
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
+
+    # Same response whether the account exists or not.
+    session["reset_request_id"] = request_id
+    session.pop("otp_verified_request_id", None)
+    flash(
+        "If an account exists for that email, we've sent a 6-digit OTP "
+        "and a reset link. Enter the OTP below, or click the link in your email."
+    )
+    return redirect(url_for("verify_otp"))
+
+# ---------------- RESET PASSWORD HELPERS ----------------
+
+def validate_new_password(password, confirm_password):
+    if len(password) < 8:
+        return "Password must contain at least 8 characters."
+    if password != confirm_password:
+        return "Passwords do not match."
+    return None
+
+
+def finish_password_reset(cursor, user_id, password):
+    cursor.execute("""
+        UPDATE users SET password_hash = %s WHERE id = %s
+    """, (generate_password_hash(password), user_id))
+
+    # Invalidate every outstanding reset request for this account.
+    cursor.execute("""
+        UPDATE password_reset_requests
+        SET used_at = UTC_TIMESTAMP()
+        WHERE user_id = %s AND used_at IS NULL
+    """, (user_id,))
+
+
+# ---------------- OPTION 1: RESET VIA EMAIL LINK (no OTP needed) ----------------
+
+@app.route("/reset-password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True, buffered=True)
+
+        query = """
+            SELECT id, user_id
+            FROM password_reset_requests
+            WHERE token_hash = %s
+              AND expires_at > UTC_TIMESTAMP()
+              AND used_at IS NULL
+        """
+        cursor.execute(query, (hash_reset_token(token),))
+        record = cursor.fetchone()
+
+        if not record:
+            flash("This reset link is invalid or has expired.")
+            return redirect(url_for("forgot_password"))
+
+        if request.method == "GET":
+            return render_template(
+                "reset_password.html",
+                csrf_token=get_reset_csrf_token()
+            )
+
+        # ---- POST ----
+        if not valid_reset_csrf_token():
+            flash("Invalid request. Please try again.")
+            return redirect(request.url)
+
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        error = validate_new_password(password, confirm_password)
+        if error:
+            flash(error)
+            return render_template(
+                "reset_password.html",
+                csrf_token=get_reset_csrf_token()
+            )
+
+        finish_password_reset(cursor, record["user_id"], password)
+        connection.commit()
+
+        session.clear()
+        flash("Password changed successfully! Please sign in.")
+        return redirect(url_for("login"))
+
+    except Exception:
+        if connection:
+            connection.rollback()
+        app.logger.exception("Password reset via link failed.")
+        flash("Unable to reset your password. Please try again.")
+        return redirect(url_for("forgot_password"))
+
+    finally:
+        if cursor:
+            cursor.close()
+        if connection:
+            connection.close()
+
+
+# ---------------- OPTION 2: VERIFY OTP ON THE WEBSITE ----------------
+
+@app.route("/verify-otp", methods=["GET", "POST"])
+def verify_otp():
+
+    request_id = session.get("reset_request_id")
+
+    if request_id is None:
+        flash("Please enter your email first.")
+        return redirect(url_for("forgot_password"))
+
+    if request.method == "GET":
+        return render_template(
+            "verify_otp.html",
+            csrf_token=get_reset_csrf_token()
+        )
+
+    if not valid_reset_csrf_token():
+        flash("Invalid request. Please try again.")
+        return redirect(url_for("verify_otp"))
+
+    otp = request.form.get("otp", "").strip()
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True, buffered=True)
+        connection.start_transaction()
+
+        cursor.execute("""
+            SELECT id, user_id, otp_hash, attempts
+            FROM password_reset_requests
+            WHERE id = %s
+              AND expires_at > UTC_TIMESTAMP()
+              AND used_at IS NULL
+            FOR UPDATE
+        """, (request_id,))
+
+        record = cursor.fetchone()
+
+        if not record:
+            connection.rollback()
+            flash("Invalid or expired OTP. Please request a new one.")
+            return redirect(url_for("forgot_password"))
+
+        if record["attempts"] >= MAX_OTP_ATTEMPTS:
+            cursor.execute("""
+                UPDATE password_reset_requests
+                SET used_at = UTC_TIMESTAMP() WHERE id = %s
+            """, (record["id"],))
+            connection.commit()
+            flash("Too many incorrect attempts. Request a new OTP.")
+            return redirect(url_for("forgot_password"))
+
+        otp_is_valid = (
+            len(otp) == 6
+            and otp.isdigit()
+            and check_password_hash(record["otp_hash"], otp)
+        )
+
+        if not otp_is_valid:
+            cursor.execute("""
+                UPDATE password_reset_requests
+                SET attempts = attempts + 1,
+                    used_at = CASE
+                        WHEN attempts + 1 >= %s THEN UTC_TIMESTAMP()
+                        ELSE used_at
+                    END
+                WHERE id = %s
+            """, (MAX_OTP_ATTEMPTS, record["id"]))
+            connection.commit()
+
+            if record["attempts"] + 1 >= MAX_OTP_ATTEMPTS:
+                flash("Too many incorrect attempts. Request a new OTP.")
+                return redirect(url_for("forgot_password"))
+
+            flash("Incorrect OTP. Please try again.")
+            return redirect(url_for("verify_otp"))
+
+        # OTP correct
+        connection.commit()
+        session["otp_verified_request_id"] = record["id"]
+        return redirect(url_for("set_new_password"))
+
+    except Exception:
+        if connection:
+            connection.rollback()
+        app.logger.exception("OTP verification failed.")
+        flash("Unable to verify OTP. Please try again.")
+        return redirect(url_for("verify_otp"))
+
+    finally:
+        if cursor:
+            cursor.close()
+        if connection:
+            connection.close()
+
+
+# ---------------- NEW PASSWORD PAGE AFTER OTP IS VERIFIED ----------------
+
+@app.route("/set-new-password", methods=["GET", "POST"])
+def set_new_password():
+
+    verified_id = session.get("otp_verified_request_id")
+
+    if not verified_id:
+        flash("Please verify your OTP first.")
+        return redirect(url_for("verify_otp"))
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True, buffered=True)
+
+        cursor.execute("""
+            SELECT id, user_id
+            FROM password_reset_requests
+            WHERE id = %s
+              AND expires_at > UTC_TIMESTAMP()
+              AND used_at IS NULL
+        """, (verified_id,))
+
+        record = cursor.fetchone()
+
+        if not record:
+            session.pop("otp_verified_request_id", None)
+            flash("Your verification has expired. Please start again.")
+            return redirect(url_for("forgot_password"))
+
+        if request.method == "GET":
+            return render_template(
+                "reset_password.html",
+                csrf_token=get_reset_csrf_token()
+            )
+
+        if not valid_reset_csrf_token():
+            flash("Invalid request. Please try again.")
+            return redirect(url_for("set_new_password"))
+
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        error = validate_new_password(password, confirm_password)
+        if error:
+            flash(error)
+            return render_template(
+                "reset_password.html",
+                csrf_token=get_reset_csrf_token()
+            )
+
+        finish_password_reset(cursor, record["user_id"], password)
+        connection.commit()
+
+        session.clear()
+        flash("Password changed successfully! Please sign in.")
+        return redirect(url_for("login"))
+
+    except Exception:
+        if connection:
+            connection.rollback()
+        app.logger.exception("Setting new password failed.")
+        flash("Unable to reset your password. Please try again.")
+        return redirect(url_for("forgot_password"))
+
+    finally:
+        if cursor:
+            cursor.close()
+        if connection:
+            connection.close()
 
 # ---------------- SYNC CART USING DATABASE PRICES ----------------
 

@@ -1,0 +1,39 @@
+<div class="container">
+
+    <h1>🌸 Bloom & Glow</h1>
+
+    <h2>Enter OTP</h2>
+
+    <p>
+        We sent a 6-digit OTP to your email.
+        Enter it below to continue.
+    </p>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <div class="message">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <input
+            type="text"
+            name="otp"
+            placeholder="Enter 6-digit OTP"
+            inputmode="numeric"
+            pattern="[0-9]{6}"
+            maxlength="6"
+            autocomplete="one-time-code"
+            required
+        >
+
+        <button type="submit">Verify OTP ✅</button>
+
+    </form>
+
+    <a href="{{ url_for('forgot_password') }}">← Send a new OTP</a>
+
+</div>
