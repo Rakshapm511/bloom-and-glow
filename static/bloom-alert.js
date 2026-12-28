@@ -1,13 +1,13 @@
 
-function showBloomshowBloomAlert(message) {
-    const oldPopup = document.getElementById("bloomshowBloomAlertOverlay");
+function showBloomAlert(message) {
+    const oldPopup = document.getElementById("bloomAlertOverlay");
 
     if (oldPopup) {
         oldPopup.remove();
     }
 
     const overlay = document.createElement("div");
-    overlay.id = "bloomshowBloomAlertOverlay";
+    overlay.id = "bloomAlertOverlay";
 
     overlay.style.cssText = `
         position: fixed;

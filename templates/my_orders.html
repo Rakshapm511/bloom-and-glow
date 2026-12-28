@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,25 +13,113 @@
 }
 
 body {
-    background: #fff7f5;
+    margin: 0;
+    background: #fffaf7;
     color: #684c4c;
     padding: 30px 6%;
+}
+
+.container {
+    max-width: 1000px;
+    margin: auto;
 }
 
 h1, h2, h3 {
     color: #593d46;
 }
 
+h1 {
+    color: #b75d78;
+    margin-bottom: 6px;
+}
+
+.flash {
+    padding: 12px 16px;
+    background: #fce9ef;
+    color: #93445f;
+    border: 1px solid #ecc6d1;
+    border-radius: 12px;
+    margin: 14px 0;
+}
+
 .order-card {
     background: white;
-    padding: 22px;
-    margin: 20px 0;
-    border-radius: 12px;
-    box-shadow: 0 3px 12px #00000010;
+    padding: 24px;
+    margin: 22px 0;
+    border-radius: 18px;
+    box-shadow: 0 5px 18px #ead6da;
+    border: 1px solid #f2dce2;
+}
+
+.order-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.order-top h2 {
+    margin: 0;
+    color: #a65270;
 }
 
 .status {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 18px;
+    background: #fce9ee;
     color: #b45d7b;
+    font-weight: bold;
+    font-size: 13px;
+}
+
+.completed {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 18px;
+    background: #e0f4e5;
+    color: #2c7a4b;
+    font-weight: bold;
+    font-size: 13px;
+}
+
+.cancelled {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 18px;
+    background: #ffe5e5;
+    color: #a01010;
+    font-weight: bold;
+    font-size: 13px;
+}
+
+.stage-stepper {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 14px 0 10px;
+}
+
+.step-pill {
+    padding: 5px 11px;
+    border-radius: 16px;
+    font-size: 12px;
+    background: #f6ecef;
+    color: #957980;
+    border: 1px solid #ebd7dd;
+}
+
+.step-pill.done {
+    background: #e5f5e9;
+    color: #247843;
+    border-color: #bfe4c8;
+}
+
+.step-pill.current {
+    background: #bd6c85;
+    color: white;
+    border-color: #bd6c85;
     font-weight: bold;
 }
 
@@ -44,50 +131,93 @@ h1, h2, h3 {
 }
 
 .item-card {
-    width: 140px;
-    padding: 10px;
+    width: 155px;
+    padding: 12px;
     background: #fff7f8;
-    border-radius: 9px;
+    border: 1px solid #f0dbe0;
+    border-radius: 12px;
     text-align: center;
 }
 
 .item-image {
-    width: 100px;
-    height: 100px;
+    width: 110px;
+    height: 110px;
     object-fit: cover;
-    border-radius: 8px;
+    border-radius: 9px;
     cursor: pointer;
 }
 
 .item-name {
     font-size: 14px;
-    margin: 7px 0;
+    margin: 8px 0 4px;
+    color: #593d46;
+    font-weight: bold;
+}
+
+.custom-section {
+    background: #fff5f8;
+    border: 1px solid #eabfd0;
+    border-left: 4px solid #c87991;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin: 14px 0;
+}
+
+.custom-entry {
+    background: white;
+    border: 1px solid #f0dbe0;
+    border-radius: 10px;
+    padding: 10px 13px;
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.custom-entry p {
+    margin: 3px 0;
 }
 
 .update {
-    padding: 12px;
+    padding: 12px 14px;
     margin: 10px 0;
     border-left: 3px solid #c87991;
     background: #fff7f8;
+    border-radius: 6px;
 }
 
 .product-photo {
     width: 100%;
-    max-width: 350px;
-    border-radius: 10px;
+    max-width: 340px;
+    border-radius: 12px;
     margin-top: 10px;
+    border: 1px solid #edd4db;
 }
 
 .btn {
     display: inline-block;
-    padding: 10px 18px;
-    background: #c87991;
+    padding: 10px 20px;
+    background: #bd6c85;
     color: white;
     border: none;
-    border-radius: 7px;
+    border-radius: 22px;
     text-decoration: none;
     cursor: pointer;
     font-size: 14px;
+}
+
+.btn:hover {
+    background: #93445f;
+}
+
+.btn-outline {
+    background: #fce9ee;
+    color: #93445f;
+    border: 1px solid #e6bfca;
+    margin-top: 8px;
+}
+
+.btn-outline:hover {
+    background: #f5d4de;
 }
 
 .cancel-btn {
@@ -101,101 +231,129 @@ h1, h2, h3 {
     margin-top: 12px;
 }
 
-.completed {
-    color: #397c52;
-    font-weight: bold;
-}
-
 .empty-message {
     margin-top: 25px;
+    background: white;
+    padding: 36px 20px;
+    border-radius: 16px;
+    text-align: center;
+    box-shadow: 0 4px 14px #ead6da;
+}
+
+hr {
+    border: none;
+    border-top: 1px solid #f2dce2;
+    margin: 18px 0;
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 20px 4%;
+    }
+
+    .order-card {
+        padding: 16px;
+    }
+
+    .item-card {
+        width: calc(50% - 8px);
+    }
 }
 </style>
 </head>
 
 <body>
+<div class="container">
 
 <h1>🌸 My Orders</h1>
-<p>Track your Bloom & Glow orders.</p>
+<p>Track your Bloom & Glow handmade orders, finished product photos, and customization requests.</p>
 
-<br>
+<div style="margin: 16px 0;">
+    <a href="{{ url_for('home') }}" class="btn">
+        ← Back to Website
+    </a>
+</div>
 
-<a href="{{ url_for('home') }}" class="btn">
-    Back to Website
-</a>
+{% with messages = get_flashed_messages() %}
+    {% for message in messages %}
+        <div class="flash">{{ message }}</div>
+    {% endfor %}
+{% endwith %}
 
 {% for order in orders %}
+{% set current_idx = order_stages.index(order.order_status) if order_stages and order.order_status in order_stages else -1 %}
 
 <div class="order-card">
 
-    <h2>Order {{ order.order_number }}</h2>
-
-    <p>
-        <strong>Order Date:</strong>
-        {{ order.created_at }}
-    </p>
-
-    <p>
-        <strong>Order Status:</strong>
-
+    <div class="order-top">
+        <h2>Order {{ order.order_number }}</h2>
         {% if order.order_status == "Completed" %}
             <span class="completed">✓ Completed</span>
+        {% elif order.order_status == "Cancelled" %}
+            <span class="cancelled">✕ Cancelled</span>
         {% else %}
             <span class="status">{{ order.order_status }}</span>
         {% endif %}
-    </p>
+    </div>
 
-    <p>
-        <strong>Total:</strong>
-        ₹{{ order.total_amount }}
-    </p>
+    <p><strong>Order Date:</strong> {{ order.created_at }}</p>
+    <p><strong>Total:</strong> ₹{{ "%.2f"|format(order.total_amount|float) }}</p>
+    <p><strong>Payment:</strong> {{ order.payment_method }} ({{ order.payment_status }})</p>
 
-    <p>
-        <strong>Payment:</strong>
-        {{ order.payment_method }}
-        ({{ order.payment_status }})
-    </p>
+    {% if order_stages and order.order_status != "Cancelled" %}
+    <div class="stage-stepper" aria-label="Order progress">
+        {% for stage in order_stages %}
+            {% set idx = loop.index0 %}
+            <span class="step-pill {% if idx < current_idx %}done{% elif idx == current_idx %}current{% endif %}">
+                {% if idx < current_idx %}✓ {% endif %}{{ stage }}
+            </span>
+        {% endfor %}
+    </div>
+    {% endif %}
 
     <hr>
 
-    <h3>🛍️ Your Items</h3>
-
-    <p>
-        <strong>Total number of items:</strong>
-        {{ order.item_count }}
-    </p>
+    <h3>🛍️ Your Items ({{ order.item_count }})</h3>
 
     <div class="items-container">
-
         {% for item in order["items"] %}
-
         <div class="item-card">
-
             {% if item.product_image %}
-            <a
-                href="{{ url_for('static', filename=item.product_image) }}"
-                target="_blank"
-                title="Click to view full image"
-            >
-                <img
-                    src="{{ url_for('static', filename=item.product_image) }}"
-                    class="item-image"
-                    alt="{{ item.product_name }}"
-                >
+            <a href="{{ url_for('static', filename=item.product_image) }}"
+               target="_blank"
+               title="Click to view full image">
+                <img src="{{ url_for('static', filename=item.product_image) }}"
+                     class="item-image"
+                     alt="{{ item.product_name }}">
             </a>
             {% endif %}
-
-            <p class="item-name">
-                {{ item.product_name }}
-            </p>
-
-            <p>Quantity: {{ item.quantity }}</p>
-
-            <p>₹{{ item.line_total }}</p>
-
+            <p class="item-name">{{ item.product_name }}</p>
+            <p style="margin:2px 0;font-size:13px;">Qty: {{ item.quantity }} × ₹{{ "%.2f"|format(item.unit_price|float) }}</p>
+            <p style="margin:2px 0;font-size:13.5px;font-weight:bold;">₹{{ "%.2f"|format(item.line_total|float) }}</p>
         </div>
-
         {% endfor %}
+    </div>
 
+    <div class="custom-section">
+        <h3 style="margin:0 0 8px;color:#93445f;">🎨 Customization Requests</h3>
+        {% if order.customizations %}
+            {% for custom in order.customizations %}
+            <div class="custom-entry">
+                <p><strong>Product:</strong> {{ custom.product }}</p>
+                <p><strong>Preferred Colours:</strong> {{ custom.colours }}</p>
+                <p><strong>Additional Instructions:</strong> {{ custom.details or "No additional instructions provided." }}</p>
+                <small style="color:#8d7379;">Submitted: {{ custom.created_at }}</small>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p style="margin:0;color:#806d70;font-size:13.5px;">No customization requests added for this order.</p>
+        {% endif %}
+
+        {% if order.order_status not in ("Cancelled", "Completed", "Sent") %}
+        <a href="{{ url_for('contact', order_id=order.order_number) }}" class="btn btn-outline">
+            + Add Customization Request
+        </a>
+        {% endif %}
     </div>
 
     <hr>
@@ -203,98 +361,68 @@ h1, h2, h3 {
     <h3>📦 Order Updates</h3>
 
     {% if order.updates %}
-
         {% for update in order.updates %}
-
         <div class="update">
-
             <strong>{{ update.status }}</strong>
 
             {% if update.note %}
-                <p>{{ update.note }}</p>
+                <p style="margin:5px 0;">{{ update.note }}</p>
             {% endif %}
 
             {% if update.photo_path %}
-
-                <p>📸 Your finished product photo:</p>
-
-                <a
-                    href="{{ url_for('static', filename=update.photo_path) }}"
-                    target="_blank"
-                >
-                    <img
-                        class="product-photo"
-                        src="{{ url_for('static', filename=update.photo_path) }}"
-                        alt="Your finished product"
-                    >
+                <p style="margin:8px 0 4px;"><strong>📸 Your finished product photo:</strong></p>
+                <a href="{{ url_for('static', filename=update.photo_path) }}" target="_blank">
+                    <img class="product-photo"
+                         src="{{ url_for('static', filename=update.photo_path) }}"
+                         alt="Your finished product">
                 </a>
-
             {% endif %}
 
             {% if update.courier_name %}
-                <p>Courier: {{ update.courier_name }}</p>
+                <p style="margin:4px 0;"><strong>Courier:</strong> {{ update.courier_name }}</p>
             {% endif %}
 
             {% if update.tracking_number %}
-                <p>
-                    Tracking Number:
-                    {{ update.tracking_number }}
-                </p>
+                <p style="margin:4px 0;"><strong>Tracking Number:</strong> {{ update.tracking_number }}</p>
             {% endif %}
 
-            <small>{{ update.created_at }}</small>
-
+            <small style="color:#8d7379;">{{ update.created_at }}</small>
         </div>
-
         {% endfor %}
-
     {% else %}
-
-        <p>Your order is being processed.</p>
-
+        <p>Your order has been received and is being processed.</p>
     {% endif %}
 
     <hr>
 
     {% if order.can_cancel %}
-
-        <form
-            method="POST"
-            action="{{ url_for('cancel_order', order_id=order.id) }}"
-            onsubmit="return confirm('Are you sure you want to cancel this order?');"
-        >
+        <form method="POST"
+              action="{{ url_for('cancel_order', order_id=order.id) }}"
+              onsubmit="return confirm('Are you sure you want to cancel this order?');">
             <button type="submit" class="btn cancel-btn">
                 Cancel Order
             </button>
         </form>
-
-        <p>
-            <small>You can cancel this order within 24 hours of placing it.</small>
-        </p>
-
+        <p><small>You can cancel this order within 24 hours of placing it.</small></p>
     {% elif order.order_status == "Cancelled" %}
-
-        <p class="cancel-message">
-            This order has been cancelled.
-        </p>
-
+        <p class="cancel-message">This order has been cancelled.</p>
+    {% elif order.order_status == "Completed" %}
+        <p style="color:#2c7a4b;font-weight:bold;">Thank you for shopping with Bloom & Glow! This order is completed.</p>
     {% else %}
-
-        <p class="cancel-message">
-            This order can no longer be cancelled.
-        </p>
-
+        <p class="cancel-message">This order can no longer be cancelled.</p>
     {% endif %}
 
 </div>
 
 {% else %}
 
-<p class="empty-message">
-    You have not placed any orders yet.
-</p>
+<div class="empty-message">
+    <h2>No orders yet 🌷</h2>
+    <p>You have not placed any orders yet.</p>
+</div>
 
 {% endfor %}
 
+</div>
 </body>
 </html>

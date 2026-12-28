@@ -1,17 +1,19 @@
 import os
+import re
 import json
-import mysql.connector
+import uuid
 import hashlib
 import secrets
 import smtplib
-
 from email.message import EmailMessage
 from functools import wraps
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
-from flask import jsonify
+import mysql.connector
+from dotenv import load_dotenv
 from flask import (
     Flask,
+    jsonify,
     render_template,
     request,
     redirect,
@@ -24,11 +26,201 @@ from werkzeug.security import (
     check_password_hash
 )
 from werkzeug.utils import secure_filename
-import uuid
+from product_catalog import PRODUCTS as LEGACY_PRODUCTS
+
+load_dotenv()
+
 # ---------------- FLASK CONFIGURATION ----------------
 app = Flask(__name__)
 
 app.secret_key = os.getenv("SECRET_KEY")
+
+MAIN_CATEGORIES = ["Flowers", "Candles", "Bouquets"]
+
+AVAILABILITY_REASON_EXAMPLES = [
+    "Temporarily unavailable due to lack of materials.",
+    "Product is out of stock.",
+    "Seasonal product.",
+    "Product is being redesigned.",
+    "Product is available again.",
+    "Production temporarily stopped.",
+    "Product quality inspection in progress."
+]
+
+MEANINGLESS_REASONS = {
+    "na", "n/a", "none", "nil", "null", "no", "yes", "ok", "okay",
+    "test", "testing", "abc", "xyz", "idk", "asdf", "temp", "reason",
+    "update", "change", "changed", "dot", "dash", "blank", "empty"
+}
+
+
+def validate_availability_reason(reason):
+    """Validate that a seller entered a meaningful enable/disable reason."""
+    cleaned = " ".join((reason or "").split())
+
+    if not cleaned:
+        return None, "Please enter a valid reason before confirming."
+
+    if len(cleaned) < 5:
+        return None, "Reason must be at least 5 characters long."
+
+    if len(cleaned) > 500:
+        return None, "Reason cannot exceed 500 characters."
+
+    if cleaned.lower().strip(".!?,;:-_") in MEANINGLESS_REASONS:
+        return None, "Please provide a clear, meaningful reason."
+
+    letter_count = len(re.findall(r"[A-Za-z]", cleaned))
+    if letter_count < 3:
+        return None, "Reason must contain a meaningful explanation using words."
+
+    return cleaned, None
+
+
+def hash_reset_token(raw_token):
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+def get_client_ip():
+    forwarded_for = request.headers.get("X-Forwarded-For", "").strip()
+    if forwarded_for:
+        return forwarded_for.split(",")[0].strip()[:45]
+    return (request.remote_addr or "")[:45]
+
+
+def send_password_reset_email(recipient_email, recipient_name, otp, reset_url):
+    """Send password reset link and 6-digit OTP via Gmail SMTP env vars."""
+    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
+    smtp_port = int(os.getenv("SMTP_PORT", "587"))
+    smtp_user = os.getenv("SMTP_USER", "").strip()
+    smtp_password = os.getenv("SMTP_PASSWORD", "").strip()
+    smtp_from = os.getenv("SMTP_FROM", smtp_user).strip()
+
+    if not smtp_user or not smtp_password:
+        app.logger.error(
+            "SMTP credentials (SMTP_USER / SMTP_PASSWORD) are not configured."
+        )
+        return False
+
+    display_name = recipient_name or "Customer"
+
+    msg = EmailMessage()
+    msg["Subject"] = "Bloom & Glow - Password Reset Link & OTP"
+    msg["From"] = f"Bloom & Glow <{smtp_from}>"
+    msg["To"] = recipient_email
+
+    plain_body = (
+        f"Hello {display_name},\n\n"
+        "We received a request to reset your Bloom & Glow account password.\n\n"
+        f"Your 6-digit OTP: {otp}\n"
+        f"Reset Password Link: {reset_url}\n\n"
+        "This link and OTP will expire in 15 minutes and can only be used once.\n"
+        "For your security, you have a maximum of 5 OTP attempts.\n\n"
+        "If you did not request a password reset, you can safely ignore this email.\n\n"
+        "With love,\nBloom & Glow"
+    )
+
+    html_body = f"""
+    <div style="font-family: Georgia, serif; background: #fffaf7; padding: 28px; color: #684c4c;">
+        <div style="max-width: 520px; margin: auto; background: #ffffff; padding: 30px; border-radius: 18px; border: 1px solid #efd6dd;">
+            <h2 style="color: #b75d78; margin-top: 0; text-align: center;">Bloom &amp; Glow 🌷</h2>
+            <p>Hello <strong>{display_name}</strong>,</p>
+            <p>We received a request to reset your Bloom &amp; Glow password. Use the secure link and 6-digit OTP below to choose a new password:</p>
+            <div style="background: #fce9ee; border-radius: 12px; padding: 16px; text-align: center; margin: 20px 0;">
+                <p style="margin: 0 0 6px; font-size: 13px; color: #93445f;">Your 6-Digit OTP</p>
+                <p style="margin: 0; font-size: 30px; letter-spacing: 8px; font-weight: bold; color: #b75d78;">{otp}</p>
+            </div>
+            <p style="text-align: center; margin: 24px 0;">
+                <a href="{reset_url}" style="display: inline-block; background: #bd6c85; color: #ffffff; text-decoration: none; padding: 13px 26px; border-radius: 25px; font-size: 15px;">
+                    Reset My Password
+                </a>
+            </p>
+            <p style="font-size: 13px; color: #806d70; word-break: break-all;">
+                If the button does not work, copy and open this link:<br>
+                <a href="{reset_url}" style="color: #b75d78;">{reset_url}</a>
+            </p>
+            <p style="font-size: 13px; color: #806d70;">
+                This link and OTP expire in <strong>15 minutes</strong>, can only be used once, and allow up to <strong>5 OTP attempts</strong>.
+            </p>
+            <p style="font-size: 13px; color: #806d70;">
+                If you did not request this reset, please ignore this email. Your account remains safe.
+            </p>
+        </div>
+    </div>
+    """
+
+    msg.set_content(plain_body)
+    msg.add_alternative(html_body, subtype="html")
+
+    try:
+        if smtp_port == 465:
+            with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=15) as server:
+                server.login(smtp_user, smtp_password)
+                server.send_message(msg)
+        else:
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
+                server.ehlo()
+                server.starttls()
+                server.ehlo()
+                server.login(smtp_user, smtp_password)
+                server.send_message(msg)
+        return True
+    except Exception:
+        app.logger.exception("Failed to send password reset email")
+        return False
+
+
+def build_legacy_category_maps():
+    name_map = {}
+    image_map = {}
+    for key, info in LEGACY_PRODUCTS.items():
+        if key.startswith("flower-"):
+            cat = "Flowers"
+        elif key.startswith("candle-"):
+            cat = "Candles"
+        elif key.startswith("bouquet-"):
+            cat = "Bouquets"
+        else:
+            continue
+        name_map[info["name"].strip().lower()] = cat
+        image_map[info["image"].strip().lower()] = cat
+    return name_map, image_map
+
+
+LEGACY_NAME_CATEGORY_MAP, LEGACY_IMAGE_CATEGORY_MAP = build_legacy_category_maps()
+
+
+def resolve_item_category(product_name, product_image, db_name_map, db_image_map):
+    """Map an order item to Flowers, Candles, or Bouquets without modifying order_items."""
+    norm_name = (product_name or "").strip().lower()
+    norm_image = (product_image or "").strip().lower()
+
+    if norm_name in db_name_map:
+        return db_name_map[norm_name]
+
+    if norm_image and norm_image in db_image_map:
+        return db_image_map[norm_image]
+
+    if norm_name in LEGACY_NAME_CATEGORY_MAP:
+        return LEGACY_NAME_CATEGORY_MAP[norm_name]
+
+    if norm_image in LEGACY_IMAGE_CATEGORY_MAP:
+        return LEGACY_IMAGE_CATEGORY_MAP[norm_image]
+
+    # Filename prefix fallback for legacy catalog images
+    filename = norm_image.rsplit("/", 1)[-1]
+    if filename.startswith("ca"):
+        return "Candles"
+    if filename.startswith("bo"):
+        return "Bouquets"
+    if "bouquet" in norm_name:
+        return "Bouquets"
+    if "candle" in norm_name:
+        return "Candles"
+    if "flower" in norm_name or "rose" in norm_name or "lily" in norm_name or "daisy" in norm_name or "tulip" in norm_name or "blossom" in norm_name:
+        return "Flowers"
+
+    return "Other"
 
 # ---------------- PRODUCT IMAGE UPLOAD CONFIGURATION ----------------
 
@@ -88,96 +280,33 @@ def get_db_connection():
         password=os.getenv("DB_PASSWORD"),
         database=os.getenv("DB_NAME", "bloom_glow")
     )
-
-
-# ---------------- PASSWORD RESET CONFIGURATION ----------------
-
-RESET_EXPIRY_MINUTES = 15
-MAX_OTP_ATTEMPTS = 5
-MAX_RESET_EMAILS_PER_HOUR = 3
-
-
-def hash_reset_token(token):
-    return hashlib.sha256(token.encode("utf-8")).hexdigest()
-
-
-def get_reset_csrf_token():
-    if "password_reset_csrf" not in session:
-        session["password_reset_csrf"] = secrets.token_urlsafe(32)
-
-    return session["password_reset_csrf"]
-
-
-def valid_reset_csrf_token():
-    expected = session.get("password_reset_csrf", "")
-    submitted = request.form.get("csrf_token", "")
-
-    return (
-        bool(expected)
-        and bool(submitted)
-        and secrets.compare_digest(expected, submitted)
-    )
-
-
-def send_password_reset_email(recipient, reset_url, otp):
-
-    smtp_host = os.getenv("SMTP_HOST")
-    smtp_port = int(os.getenv("SMTP_PORT", "587"))
-    smtp_username = os.getenv("SMTP_USERNAME")
-    smtp_password = os.getenv("SMTP_PASSWORD")
-    smtp_from = os.getenv("SMTP_FROM", smtp_username)
-
-    if not all([
-        smtp_host,
-        smtp_username,
-        smtp_password,
-        smtp_from
-    ]):
-        raise RuntimeError("Email configuration is incomplete.")
-
-    message = EmailMessage()
-
-    message["Subject"] = "Bloom & Glow - Password Reset"
-    message["From"] = smtp_from
-    message["To"] = recipient
-
-    message.set_content(f"""Hello,
-
-We received a request to reset your Bloom & Glow password.
-
-You can reset it in either of two ways:
-
-OPTION 1: Click this link to go straight to the reset page:
-{reset_url}
-
-OPTION 2: Enter this 6-digit OTP on the Bloom & Glow website
-(on the page that opened after you entered your email):
-
-{otp}
-
-This expires in {RESET_EXPIRY_MINUTES} minutes.
-
-If you did not request this, you can safely ignore this email.
-
-Bloom & Glow Team
-""")
-
-    with smtplib.SMTP(smtp_host, smtp_port, timeout=20) as server:
-        server.starttls()
-        server.login(smtp_username, smtp_password)
-        server.send_message(message)
-
 # ---------------- SELLER AUTHENTICATION ----------------
 def seller_required(function):
 
     @wraps(function)
     def wrapper(*args, **kwargs):
 
+        wants_json = (
+            request.is_json
+            or request.headers.get("X-Requested-With") == "XMLHttpRequest"
+            or "application/json" in request.headers.get("Accept", "")
+        )
+
         if not session.get("user_id"):
+            if wants_json:
+                return jsonify({
+                    "success": False,
+                    "message": "Please sign in with your seller account."
+                }), 401
             flash("Please sign in with your seller account.")
             return redirect(url_for("login"))
 
         if session.get("role") != "seller":
+            if wants_json:
+                return jsonify({
+                    "success": False,
+                    "message": "Access denied. Seller account required."
+                }), 403
             flash("Access denied. Seller account required.")
             return redirect(url_for("home"))
 
@@ -242,418 +371,6 @@ def login():
         next_page=next_page
     )
 
-
-# ---------------- FORGOT PASSWORD ----------------
-
-@app.route("/forgot-password", methods=["GET", "POST"])
-def forgot_password():
-
-    if request.method == "GET":
-        return render_template(
-            "forgot_password.html",
-            csrf_token=get_reset_csrf_token()
-        )
-
-    if not valid_reset_csrf_token():
-        flash("Invalid request. Please try again.")
-        return redirect(url_for("forgot_password"))
-
-    email = request.form.get("email", "").strip().lower()
-
-    if not email or len(email) > 254:
-        flash("If an account exists for that email, a reset email will be sent.")
-        return redirect(url_for("forgot_password"))
-
-    connection = None
-    cursor = None
-    request_id = 0
-
-    try:
-        connection = get_db_connection()
-        cursor = connection.cursor(dictionary=True, buffered=True)
-
-        cursor.execute("""
-            SELECT id, email
-            FROM users
-            WHERE email = %s
-        """, (email,))
-
-        user = cursor.fetchone()
-
-        if user:
-
-            # Limit reset emails to 3 per account per hour.
-            cursor.execute("""
-                SELECT COUNT(*) AS request_count
-                FROM password_reset_requests
-                WHERE user_id = %s
-                  AND created_at >=
-                      UTC_TIMESTAMP() - INTERVAL 1 HOUR
-            """, (user["id"],))
-
-            count_result = cursor.fetchone()
-
-            if count_result["request_count"] < MAX_RESET_EMAILS_PER_HOUR:
-
-                # Invalidate previous unused reset requests.
-                cursor.execute("""
-                    UPDATE password_reset_requests
-                    SET used_at = UTC_TIMESTAMP()
-                    WHERE user_id = %s
-                      AND used_at IS NULL
-                """, (user["id"],))
-
-                # Generate a random reset link token and 6-digit OTP.
-                token = secrets.token_urlsafe(32)
-                otp = f"{secrets.randbelow(1000000):06d}"
-
-                token_hash = hash_reset_token(token)
-                otp_hash = generate_password_hash(otp)
-
-                cursor.execute("""
-                    INSERT INTO password_reset_requests
-                    (
-                        user_id,
-                        token_hash,
-                        otp_hash,
-                        attempts,
-                        created_at,
-                        expires_at
-                    )
-                    VALUES (
-                        %s,
-                        %s,
-                        %s,
-                        0,
-                        UTC_TIMESTAMP(),
-                        DATE_ADD(UTC_TIMESTAMP(), INTERVAL 15 MINUTE)
-                    )
-                """, (
-                    user["id"],
-                    token_hash,
-                    otp_hash
-                ))
-                request_id = cursor.lastrowid
-                connection.commit()
-
-                base_url = os.getenv(
-                    "APP_BASE_URL",
-                    request.url_root.rstrip("/")
-                ).rstrip("/")
-
-                reset_url = (
-                    base_url
-                    + url_for("reset_password", token=token)
-                )
-
-                try:
-                    send_password_reset_email(
-                        user["email"],
-                        reset_url,
-                        otp
-                    )
-
-                except Exception:
-                    app.logger.exception(
-                        "Password reset email could not be sent."
-                    )
-
-                    # Invalidate the token if email delivery fails.
-                    cursor.execute("""
-                        UPDATE password_reset_requests
-                        SET used_at = UTC_TIMESTAMP()
-                        WHERE token_hash = %s
-                    """, (token_hash,))
-
-                    connection.commit()
-
-    except Exception:
-        if connection:
-            connection.rollback()
-
-        app.logger.exception("Forgot password request failed.")
-
-    finally:
-        if cursor:
-            cursor.close()
-
-        if connection:
-            connection.close()
-
-    # Same response whether the account exists or not.
-    session["reset_request_id"] = request_id
-    session.pop("otp_verified_request_id", None)
-    flash(
-        "If an account exists for that email, we've sent a 6-digit OTP "
-        "and a reset link. Enter the OTP below, or click the link in your email."
-    )
-    return redirect(url_for("verify_otp"))
-
-# ---------------- RESET PASSWORD HELPERS ----------------
-
-def validate_new_password(password, confirm_password):
-    if len(password) < 8:
-        return "Password must contain at least 8 characters."
-    if password != confirm_password:
-        return "Passwords do not match."
-    return None
-
-
-def finish_password_reset(cursor, user_id, password):
-    cursor.execute("""
-        UPDATE users SET password_hash = %s WHERE id = %s
-    """, (generate_password_hash(password), user_id))
-
-    # Invalidate every outstanding reset request for this account.
-    cursor.execute("""
-        UPDATE password_reset_requests
-        SET used_at = UTC_TIMESTAMP()
-        WHERE user_id = %s AND used_at IS NULL
-    """, (user_id,))
-
-
-# ---------------- OPTION 1: RESET VIA EMAIL LINK (no OTP needed) ----------------
-
-@app.route("/reset-password/<token>", methods=["GET", "POST"])
-def reset_password(token):
-
-    connection = None
-    cursor = None
-
-    try:
-        connection = get_db_connection()
-        cursor = connection.cursor(dictionary=True, buffered=True)
-
-        query = """
-            SELECT id, user_id
-            FROM password_reset_requests
-            WHERE token_hash = %s
-              AND expires_at > UTC_TIMESTAMP()
-              AND used_at IS NULL
-        """
-        cursor.execute(query, (hash_reset_token(token),))
-        record = cursor.fetchone()
-
-        if not record:
-            flash("This reset link is invalid or has expired.")
-            return redirect(url_for("forgot_password"))
-
-        if request.method == "GET":
-            return render_template(
-                "reset_password.html",
-                csrf_token=get_reset_csrf_token()
-            )
-
-        # ---- POST ----
-        if not valid_reset_csrf_token():
-            flash("Invalid request. Please try again.")
-            return redirect(request.url)
-
-        password = request.form.get("password", "")
-        confirm_password = request.form.get("confirm_password", "")
-
-        error = validate_new_password(password, confirm_password)
-        if error:
-            flash(error)
-            return render_template(
-                "reset_password.html",
-                csrf_token=get_reset_csrf_token()
-            )
-
-        finish_password_reset(cursor, record["user_id"], password)
-        connection.commit()
-
-        session.clear()
-        flash("Password changed successfully! Please sign in.")
-        return redirect(url_for("login"))
-
-    except Exception:
-        if connection:
-            connection.rollback()
-        app.logger.exception("Password reset via link failed.")
-        flash("Unable to reset your password. Please try again.")
-        return redirect(url_for("forgot_password"))
-
-    finally:
-        if cursor:
-            cursor.close()
-        if connection:
-            connection.close()
-
-
-# ---------------- OPTION 2: VERIFY OTP ON THE WEBSITE ----------------
-
-@app.route("/verify-otp", methods=["GET", "POST"])
-def verify_otp():
-
-    request_id = session.get("reset_request_id")
-
-    if request_id is None:
-        flash("Please enter your email first.")
-        return redirect(url_for("forgot_password"))
-
-    if request.method == "GET":
-        return render_template(
-            "verify_otp.html",
-            csrf_token=get_reset_csrf_token()
-        )
-
-    if not valid_reset_csrf_token():
-        flash("Invalid request. Please try again.")
-        return redirect(url_for("verify_otp"))
-
-    otp = request.form.get("otp", "").strip()
-
-    connection = None
-    cursor = None
-
-    try:
-        connection = get_db_connection()
-        cursor = connection.cursor(dictionary=True, buffered=True)
-        connection.start_transaction()
-
-        cursor.execute("""
-            SELECT id, user_id, otp_hash, attempts
-            FROM password_reset_requests
-            WHERE id = %s
-              AND expires_at > UTC_TIMESTAMP()
-              AND used_at IS NULL
-            FOR UPDATE
-        """, (request_id,))
-
-        record = cursor.fetchone()
-
-        if not record:
-            connection.rollback()
-            flash("Invalid or expired OTP. Please request a new one.")
-            return redirect(url_for("forgot_password"))
-
-        if record["attempts"] >= MAX_OTP_ATTEMPTS:
-            cursor.execute("""
-                UPDATE password_reset_requests
-                SET used_at = UTC_TIMESTAMP() WHERE id = %s
-            """, (record["id"],))
-            connection.commit()
-            flash("Too many incorrect attempts. Request a new OTP.")
-            return redirect(url_for("forgot_password"))
-
-        otp_is_valid = (
-            len(otp) == 6
-            and otp.isdigit()
-            and check_password_hash(record["otp_hash"], otp)
-        )
-
-        if not otp_is_valid:
-            cursor.execute("""
-                UPDATE password_reset_requests
-                SET attempts = attempts + 1,
-                    used_at = CASE
-                        WHEN attempts + 1 >= %s THEN UTC_TIMESTAMP()
-                        ELSE used_at
-                    END
-                WHERE id = %s
-            """, (MAX_OTP_ATTEMPTS, record["id"]))
-            connection.commit()
-
-            if record["attempts"] + 1 >= MAX_OTP_ATTEMPTS:
-                flash("Too many incorrect attempts. Request a new OTP.")
-                return redirect(url_for("forgot_password"))
-
-            flash("Incorrect OTP. Please try again.")
-            return redirect(url_for("verify_otp"))
-
-        # OTP correct
-        connection.commit()
-        session["otp_verified_request_id"] = record["id"]
-        return redirect(url_for("set_new_password"))
-
-    except Exception:
-        if connection:
-            connection.rollback()
-        app.logger.exception("OTP verification failed.")
-        flash("Unable to verify OTP. Please try again.")
-        return redirect(url_for("verify_otp"))
-
-    finally:
-        if cursor:
-            cursor.close()
-        if connection:
-            connection.close()
-
-
-# ---------------- NEW PASSWORD PAGE AFTER OTP IS VERIFIED ----------------
-
-@app.route("/set-new-password", methods=["GET", "POST"])
-def set_new_password():
-
-    verified_id = session.get("otp_verified_request_id")
-
-    if not verified_id:
-        flash("Please verify your OTP first.")
-        return redirect(url_for("verify_otp"))
-
-    connection = None
-    cursor = None
-
-    try:
-        connection = get_db_connection()
-        cursor = connection.cursor(dictionary=True, buffered=True)
-
-        cursor.execute("""
-            SELECT id, user_id
-            FROM password_reset_requests
-            WHERE id = %s
-              AND expires_at > UTC_TIMESTAMP()
-              AND used_at IS NULL
-        """, (verified_id,))
-
-        record = cursor.fetchone()
-
-        if not record:
-            session.pop("otp_verified_request_id", None)
-            flash("Your verification has expired. Please start again.")
-            return redirect(url_for("forgot_password"))
-
-        if request.method == "GET":
-            return render_template(
-                "reset_password.html",
-                csrf_token=get_reset_csrf_token()
-            )
-
-        if not valid_reset_csrf_token():
-            flash("Invalid request. Please try again.")
-            return redirect(url_for("set_new_password"))
-
-        password = request.form.get("password", "")
-        confirm_password = request.form.get("confirm_password", "")
-
-        error = validate_new_password(password, confirm_password)
-        if error:
-            flash(error)
-            return render_template(
-                "reset_password.html",
-                csrf_token=get_reset_csrf_token()
-            )
-
-        finish_password_reset(cursor, record["user_id"], password)
-        connection.commit()
-
-        session.clear()
-        flash("Password changed successfully! Please sign in.")
-        return redirect(url_for("login"))
-
-    except Exception:
-        if connection:
-            connection.rollback()
-        app.logger.exception("Setting new password failed.")
-        flash("Unable to reset your password. Please try again.")
-        return redirect(url_for("forgot_password"))
-
-    finally:
-        if cursor:
-            cursor.close()
-        if connection:
-            connection.close()
 
 # ---------------- SYNC CART USING DATABASE PRICES ----------------
 
@@ -939,17 +656,19 @@ def get_products_by_category(category):
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
-    cursor.execute("""
-        SELECT *
-        FROM products
-        WHERE category = %s
-        ORDER BY id
-    """, (category,))
+    try:
+        cursor.execute("""
+            SELECT *
+            FROM products
+            WHERE category = %s
+              AND is_active = 1
+            ORDER BY id
+        """, (category,))
 
-    products = cursor.fetchall()
-
-    cursor.close()
-    connection.close()
+        products = cursor.fetchall()
+    finally:
+        cursor.close()
+        connection.close()
 
     return products
 
@@ -994,30 +713,55 @@ def seller_dashboard():
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
+    history_by_product = {}
 
     try:
         cursor.execute("""
-            SELECT *
-            FROM products
+            SELECT
+                p.*,
+                u.name AS availability_updated_by_name
+            FROM products p
+            LEFT JOIN users u
+                ON u.id = p.availability_updated_by
             ORDER BY
                 CASE
-                    WHEN category = 'Flowers' THEN 1
-                    WHEN category = 'Candles' THEN 2
-                    WHEN category = 'Bouquets' THEN 3
+                    WHEN p.category = 'Flowers' THEN 1
+                    WHEN p.category = 'Candles' THEN 2
+                    WHEN p.category = 'Bouquets' THEN 3
                     ELSE 4
                 END,
-                id DESC
+                p.id DESC
         """)
 
         products = cursor.fetchall()
+
+        cursor.execute("""
+            SELECT
+                h.*,
+                u.name AS seller_name
+            FROM product_availability_history h
+            LEFT JOIN users u
+                ON u.id = h.seller_id
+            ORDER BY h.changed_at DESC, h.id DESC
+        """)
+
+        for row in cursor.fetchall():
+            history_by_product.setdefault(row["product_id"], []).append(row)
 
     finally:
         cursor.close()
         connection.close()
 
+    active_tab = request.args.get("tab", "flowers").lower()
+    if active_tab not in ("flowers", "candles", "bouquets"):
+        active_tab = "flowers"
+
     return render_template(
         "seller_dashboard.html",
-        products=products
+        products=products,
+        history_by_product=history_by_product,
+        reason_examples=AVAILABILITY_REASON_EXAMPLES,
+        active_tab=active_tab
     )
 
 
@@ -1188,27 +932,83 @@ def edit_product(product_id):
 
     return redirect(url_for("seller_dashboard"))
 
-# ---------------- SELLER-REQUIRED ----------------
+# ---------------- PRODUCT AVAILABILITY ENABLE / DISABLE ----------------
 @app.route("/seller-products/toggle/<int:product_id>", methods=["POST"])
 @seller_required
 def toggle_product(product_id):
 
+    tab = request.form.get("tab", "flowers").strip().lower()
+    if tab not in ("flowers", "candles", "bouquets"):
+        tab = "flowers"
+
+    raw_reason = request.form.get("reason", "")
+    reason, error = validate_availability_reason(raw_reason)
+
+    if error:
+        flash(error)
+        return redirect(url_for("seller_dashboard", tab=tab))
+
+    target_status_raw = request.form.get("target_status", "").strip().lower()
+
     connection = get_db_connection()
-    cursor = connection.cursor()
+    cursor = connection.cursor(dictionary=True)
 
     try:
+        connection.start_transaction()
+
+        cursor.execute("""
+            SELECT id, name, is_active
+            FROM products
+            WHERE id = %s
+            FOR UPDATE
+        """, (product_id,))
+
+        product = cursor.fetchone()
+
+        if not product:
+            connection.rollback()
+            flash("Product not found.")
+            return redirect(url_for("seller_dashboard", tab=tab))
+
+        previous_status = 1 if product["is_active"] else 0
+
+        if target_status_raw in ("1", "enable", "enabled", "true"):
+            new_status = 1
+        elif target_status_raw in ("0", "disable", "disabled", "false"):
+            new_status = 0
+        else:
+            new_status = 0 if previous_status == 1 else 1
+
         cursor.execute("""
             UPDATE products
-            SET is_active = IF(is_active = 1, 0, 1)
+            SET is_active = %s,
+                availability_reason = %s,
+                availability_updated_at = NOW(),
+                availability_updated_by = %s
             WHERE id = %s
-        """, (product_id,))
+        """, (
+            new_status,
+            reason,
+            session["user_id"],
+            product_id
+        ))
+
+        cursor.execute("""
+            INSERT INTO product_availability_history
+            (product_id, previous_status, new_status, reason, seller_id)
+            VALUES (%s, %s, %s, %s, %s)
+        """, (
+            product_id,
+            previous_status,
+            new_status,
+            reason,
+            session["user_id"]
+        ))
 
         connection.commit()
 
-        if cursor.rowcount:
-            flash("Product availability updated.")
-        else:
-            flash("Product not found.")
+        action_word = "enabled" if new_status == 1 else "disabled"
+        flash(f"'{product['name']}' has been {action_word} successfully.")
 
     except Exception:
         connection.rollback()
@@ -1219,7 +1019,83 @@ def toggle_product(product_id):
         cursor.close()
         connection.close()
 
-    return redirect(url_for("seller_dashboard"))
+    return redirect(url_for("seller_dashboard", tab=tab))
+
+
+@app.route("/seller-products/availability-reason/<int:product_id>", methods=["POST"])
+@seller_required
+def update_availability_reason(product_id):
+
+    tab = request.form.get("tab", "flowers").strip().lower()
+    if tab not in ("flowers", "candles", "bouquets"):
+        tab = "flowers"
+
+    raw_reason = request.form.get("reason", "")
+    reason, error = validate_availability_reason(raw_reason)
+
+    if error:
+        flash(error)
+        return redirect(url_for("seller_dashboard", tab=tab))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        connection.start_transaction()
+
+        cursor.execute("""
+            SELECT id, name, is_active
+            FROM products
+            WHERE id = %s
+            FOR UPDATE
+        """, (product_id,))
+
+        product = cursor.fetchone()
+
+        if not product:
+            connection.rollback()
+            flash("Product not found.")
+            return redirect(url_for("seller_dashboard", tab=tab))
+
+        current_status = 1 if product["is_active"] else 0
+
+        cursor.execute("""
+            UPDATE products
+            SET availability_reason = %s,
+                availability_updated_at = NOW(),
+                availability_updated_by = %s
+            WHERE id = %s
+        """, (
+            reason,
+            session["user_id"],
+            product_id
+        ))
+
+        cursor.execute("""
+            INSERT INTO product_availability_history
+            (product_id, previous_status, new_status, reason, seller_id)
+            VALUES (%s, %s, %s, %s, %s)
+        """, (
+            product_id,
+            current_status,
+            current_status,
+            reason,
+            session["user_id"]
+        ))
+
+        connection.commit()
+        flash(f"Availability reason updated for '{product['name']}'.")
+
+    except Exception:
+        connection.rollback()
+        app.logger.exception("Could not update availability reason")
+        flash("Unable to update availability reason.")
+
+    finally:
+        cursor.close()
+        connection.close()
+
+    return redirect(url_for("seller_dashboard", tab=tab))
 
 # ---------------- CART ----------------
 
@@ -1563,7 +1439,24 @@ def about():
 
 @app.route("/contact")
 def contact():
-    return render_template("contact.html")
+    prefill_order_id = request.args.get("order_id", "").strip()
+    return render_template("contact.html", prefill_order_id=prefill_order_id)
+
+
+def _seller_orders_redirect():
+    category = request.form.get("category", "").strip()
+    view = request.form.get("view", "pending").strip().lower()
+    if category not in MAIN_CATEGORIES + ["Other"]:
+        category = ""
+    if view not in ("pending", "completed"):
+        view = "pending"
+    params = {}
+    if category:
+        params["category"] = category
+    if view:
+        params["view"] = view
+    return redirect(url_for("seller_orders", **params))
+
 
 # ---------------- SELLER ORDER MANAGEMENT ----------------
 
@@ -1575,6 +1468,25 @@ def seller_orders():
     cursor = connection.cursor(dictionary=True)
 
     try:
+        # Load products lookup so order items map accurately to categories
+        cursor.execute("""
+            SELECT name, image, category
+            FROM products
+        """)
+        db_name_map = {}
+        db_image_map = {}
+        for prod in cursor.fetchall():
+            cat = (prod.get("category") or "").strip()
+            if cat not in MAIN_CATEGORIES:
+                continue
+            pname = (prod.get("name") or "").strip().lower()
+            pimg = (prod.get("image") or "").strip().lower()
+            if pname:
+                db_name_map[pname] = cat
+            if pimg:
+                db_image_map[pimg] = cat
+
+        # Load all orders (never drop or alter existing orders)
         cursor.execute("""
             SELECT
                 o.*,
@@ -1588,54 +1500,160 @@ def seller_orders():
             FROM orders o
             ORDER BY o.id DESC
         """)
-
         all_orders = cursor.fetchall()
+
+        # Load all order items
+        cursor.execute("""
+            SELECT *
+            FROM order_items
+            ORDER BY id ASC
+        """)
+        items_by_order = {}
+        for item in cursor.fetchall():
+            item["category"] = resolve_item_category(
+                item.get("product_name"),
+                item.get("product_image"),
+                db_name_map,
+                db_image_map
+            )
+            items_by_order.setdefault(item["order_id"], []).append(item)
+
+        # Load all tracking updates (chronological order)
+        cursor.execute("""
+            SELECT *
+            FROM order_tracking
+            ORDER BY id ASC
+        """)
+        tracking_by_order = {}
+        for update in cursor.fetchall():
+            tracking_by_order.setdefault(update["order_id"], []).append(update)
+
+        # Load all customization requests and group by normalized order_number
+        cursor.execute("""
+            SELECT *
+            FROM customization_requests
+            ORDER BY id ASC
+        """)
+        customizations_by_order_number = {}
+        all_order_numbers = {
+            (o.get("order_number") or "").strip().upper()
+            for o in all_orders
+        }
+        orphan_customizations = []
+
+        for req_row in cursor.fetchall():
+            key = (req_row.get("order_id") or "").strip().upper()
+            customizations_by_order_number.setdefault(key, []).append(req_row)
+            if key not in all_order_numbers:
+                orphan_customizations.append(req_row)
 
         pending_orders = []
         completed_orders = []
 
+        pending_by_category = {cat: [] for cat in MAIN_CATEGORIES}
+        completed_by_category = {cat: [] for cat in MAIN_CATEGORIES}
+        pending_other = []
+        completed_other = []
+
         for order in all_orders:
+            order_items = items_by_order.get(order["id"], [])
+            order_updates = tracking_by_order.get(order["id"], [])
+            order_key = (order.get("order_number") or "").strip().upper()
+            order_customizations = customizations_by_order_number.get(order_key, [])
+
+            # Preserve distinct category order (Flowers, Candles, Bouquets, Other)
+            present_cats = []
+            seen = set()
+            for item in order_items:
+                c = item["category"]
+                if c not in seen:
+                    seen.add(c)
+                    present_cats.append(c)
+
+            if not present_cats:
+                present_cats = ["Other"]
+
+            ordered_cats = [c for c in MAIN_CATEGORIES if c in seen]
+            if "Other" in seen or not ordered_cats:
+                ordered_cats.append("Other")
+
+            order["items"] = order_items
+            order["categories"] = ordered_cats
+            order["tracking_updates"] = order_updates
+            order["customizations"] = order_customizations
+
+            # Pull latest photo and dispatch info for quick glance
+            latest_photo = None
+            latest_courier = None
+            latest_tracking_no = None
+            for upd in reversed(order_updates):
+                if not latest_photo and upd.get("photo_path"):
+                    latest_photo = upd["photo_path"]
+                if not latest_courier and upd.get("courier_name"):
+                    latest_courier = upd["courier_name"]
+                if not latest_tracking_no and upd.get("tracking_number"):
+                    latest_tracking_no = upd["tracking_number"]
+
+            order["latest_photo"] = latest_photo
+            order["latest_courier"] = latest_courier
+            order["latest_tracking_number"] = latest_tracking_no
 
             if order["order_status"] == "Completed":
                 completed_orders.append(order)
+                for cat in ordered_cats:
+                    if cat in completed_by_category:
+                        completed_by_category[cat].append(order)
+                    else:
+                        completed_other.append(order)
             else:
                 pending_orders.append(order)
+                for cat in ordered_cats:
+                    if cat in pending_by_category:
+                        pending_by_category[cat].append(order)
+                    else:
+                        pending_other.append(order)
 
-        # Get order products
-        cursor.execute("""
-            SELECT *
-            FROM order_items
-            ORDER BY id
-        """)
+        if pending_other:
+            pending_by_category["Other"] = pending_other
+        if completed_other:
+            completed_by_category["Other"] = completed_other
 
-        all_items = cursor.fetchall()
+        has_other = bool(pending_other or completed_other)
+        category_tabs = MAIN_CATEGORIES + (["Other"] if has_other else [])
 
-        items_by_order = {}
-
-        for item in all_items:
-            items_by_order.setdefault(
-                item["order_id"], []
-            ).append(item)
-
-        # Get customization requests
-        cursor.execute("""
-            SELECT *
-            FROM customization_requests
-            ORDER BY id DESC
-        """)
-
-        customization_requests = cursor.fetchall()
+        category_counts = {
+            cat: {
+                "pending": len(pending_by_category.get(cat, [])),
+                "completed": len(completed_by_category.get(cat, [])),
+                "total": len(pending_by_category.get(cat, [])) + len(completed_by_category.get(cat, []))
+            }
+            for cat in category_tabs
+        }
 
     finally:
         cursor.close()
         connection.close()
 
+    active_view = request.args.get("view", "pending").strip().lower()
+    if active_view not in ("pending", "completed"):
+        active_view = "pending"
+
+    active_category = request.args.get("category", "Flowers").strip()
+    if active_category not in category_tabs:
+        active_category = "Flowers"
+
     return render_template(
         "seller_orders.html",
         pending_orders=pending_orders,
         completed_orders=completed_orders,
-        items_by_order=items_by_order,
-        customization_requests=customization_requests
+        pending_by_category=pending_by_category,
+        completed_by_category=completed_by_category,
+        category_tabs=category_tabs,
+        category_counts=category_counts,
+        order_stages=ORDER_STAGES,
+        orphan_customizations=orphan_customizations,
+        active_view=active_view,
+        active_category=active_category
     )
 
 
@@ -1653,14 +1671,14 @@ def update_order_stage(order_id):
 
     if status not in ORDER_STAGES:
         flash("Invalid order status.")
-        return redirect(url_for("seller_orders"))
+        return _seller_orders_redirect()
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
     try:
         cursor.execute(
-            "SELECT id FROM orders WHERE id = %s",
+            "SELECT id, order_number FROM orders WHERE id = %s",
             (order_id,)
         )
 
@@ -1668,13 +1686,13 @@ def update_order_stage(order_id):
 
         if not order:
             flash("Order not found.")
-            return redirect(url_for("seller_orders"))
+            return _seller_orders_redirect()
 
         cursor.execute("""
             INSERT INTO order_tracking
             (order_id, status, note)
             VALUES (%s, %s, %s)
-        """, (order_id, status, note))
+        """, (order_id, status, note or f"Order moved to {status}."))
 
         cursor.execute("""
             UPDATE orders
@@ -1684,7 +1702,7 @@ def update_order_stage(order_id):
 
         connection.commit()
 
-        flash("Order progress updated successfully!")
+        flash(f"Order {order['order_number']} updated to '{status}'.")
 
     except Exception:
         connection.rollback()
@@ -1695,7 +1713,7 @@ def update_order_stage(order_id):
         cursor.close()
         connection.close()
 
-    return redirect(url_for("seller_orders"))
+    return _seller_orders_redirect()
 
 
 # ---------------- UPLOAD FINISHED PRODUCT PHOTO ----------------
@@ -1708,21 +1726,22 @@ def update_order_stage(order_id):
 def upload_order_photo(order_id):
 
     image_file = request.files.get("photo")
+    note = request.form.get("note", "").strip() or "Finished product photo uploaded."
 
     if not image_file or not image_file.filename:
         flash("Please select a product photo.")
-        return redirect(url_for("seller_orders"))
+        return _seller_orders_redirect()
 
     if not allowed_order_image(image_file.filename):
         flash("Only PNG, JPG, JPEG and WEBP images are allowed.")
-        return redirect(url_for("seller_orders"))
+        return _seller_orders_redirect()
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
     try:
         cursor.execute(
-            "SELECT id FROM orders WHERE id = %s",
+            "SELECT id, order_number FROM orders WHERE id = %s",
             (order_id,)
         )
 
@@ -1730,7 +1749,7 @@ def upload_order_photo(order_id):
 
         if not order:
             flash("Order not found.")
-            return redirect(url_for("seller_orders"))
+            return _seller_orders_redirect()
 
         extension = secure_filename(
             image_file.filename
@@ -1750,7 +1769,7 @@ def upload_order_photo(order_id):
             VALUES (%s, 'Photo Sent', %s, %s)
         """, (
             order_id,
-            "Finished product photo uploaded.",
+            note,
             photo_path
         ))
 
@@ -1762,7 +1781,7 @@ def upload_order_photo(order_id):
 
         connection.commit()
 
-        flash("Product photo uploaded successfully!")
+        flash(f"Finished product photo shared for order {order['order_number']}!")
 
     except Exception:
         connection.rollback()
@@ -1773,7 +1792,7 @@ def upload_order_photo(order_id):
         cursor.close()
         connection.close()
 
-    return redirect(url_for("seller_orders"))
+    return _seller_orders_redirect()
 
 
 # ---------------- DISPATCH INFORMATION ----------------
@@ -1793,22 +1812,25 @@ def update_dispatch(order_id):
         "tracking_number", ""
     ).strip()
 
+    note = request.form.get("note", "").strip() or "Order dispatched."
+
     if not courier_name and not tracking_number:
-        flash("Enter courier or tracking information.")
-        return redirect(url_for("seller_orders"))
+        flash("Enter courier name or tracking number.")
+        return _seller_orders_redirect()
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
     try:
         cursor.execute(
-            "SELECT id FROM orders WHERE id = %s",
+            "SELECT id, order_number FROM orders WHERE id = %s",
             (order_id,)
         )
 
-        if not cursor.fetchone():
+        order = cursor.fetchone()
+        if not order:
             flash("Order not found.")
-            return redirect(url_for("seller_orders"))
+            return _seller_orders_redirect()
 
         cursor.execute("""
             INSERT INTO order_tracking
@@ -1822,7 +1844,7 @@ def update_dispatch(order_id):
             VALUES (%s, 'Sent', %s, %s, %s)
         """, (
             order_id,
-            "Order dispatched.",
+            note,
             courier_name,
             tracking_number
         ))
@@ -1835,7 +1857,7 @@ def update_dispatch(order_id):
 
         connection.commit()
 
-        flash("Dispatch information saved!")
+        flash(f"Dispatch details saved for order {order['order_number']}!")
 
     except Exception:
         connection.rollback()
@@ -1846,7 +1868,7 @@ def update_dispatch(order_id):
         cursor.close()
         connection.close()
 
-    return redirect(url_for("seller_orders"))
+    return _seller_orders_redirect()
 
 # ---------------- CUSTOMER ORDER TRACKING ----------------
 
@@ -1912,6 +1934,20 @@ def my_orders():
             order["updates"] = tracking_cursor.fetchall()
             tracking_cursor.close()
 
+            # Fetch customization requests linked to this order number
+            custom_cursor = connection.cursor(
+                dictionary=True,
+                buffered=True
+            )
+            custom_cursor.execute("""
+                SELECT *
+                FROM customization_requests
+                WHERE UPPER(TRIM(order_id)) = UPPER(TRIM(%s))
+                ORDER BY id ASC
+            """, (order["order_number"],))
+            order["customizations"] = custom_cursor.fetchall()
+            custom_cursor.close()
+
             # Check cancellation period
             time_cursor = connection.cursor(
                 dictionary=True,
@@ -1950,7 +1986,11 @@ def my_orders():
     finally:
         connection.close()
 
-    return render_template("my_orders.html", orders=orders)
+    return render_template(
+        "my_orders.html",
+        orders=orders,
+        order_stages=ORDER_STAGES
+    )
 
 #-----------------cancellation route----------------
 @app.route("/cancel-order/<int:order_id>", methods=["POST"])
@@ -2022,38 +2062,6 @@ def cancel_order(order_id):
 
     return redirect(url_for("my_orders"))
 
-# ---------------- ORDER PHOTO UPLOAD ----------------
-
-ORDER_UPLOAD_FOLDER = os.path.join(
-    app.static_folder,
-    "uploads",
-    "orders"
-)
-
-os.makedirs(ORDER_UPLOAD_FOLDER, exist_ok=True)
-
-ORDER_ALLOWED_EXTENSIONS = {
-    "png", "jpg", "jpeg", "webp"
-}
-
-ORDER_STAGES = [
-    "Pending",
-    "Items Created",
-    "Customized",
-    "Photo Sent",
-    "Packed",
-    "Sent",
-    "Completed"
-]
-
-
-def allowed_order_image(filename):
-    return (
-        "." in filename
-        and filename.rsplit(".", 1)[1].lower()
-        in ORDER_ALLOWED_EXTENSIONS
-    )
-
 # ---------------- CUSTOMER CUSTOMIZATION REQUEST ----------------
 
 @app.route("/customization-request", methods=["POST"])
@@ -2070,7 +2078,7 @@ def customization_request():
 
     if not order_number or not product or not colours:
         flash("Please fill in all required fields.")
-        return redirect(url_for("contact"))
+        return redirect(url_for("contact", order_id=order_number))
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
@@ -2078,9 +2086,9 @@ def customization_request():
     try:
         # Confirm this order belongs to the logged-in customer.
         cursor.execute("""
-            SELECT id
+            SELECT id, order_number
             FROM orders
-            WHERE order_number = %s
+            WHERE UPPER(TRIM(order_number)) = UPPER(TRIM(%s))
               AND customer_id = %s
         """, (
             order_number,
@@ -2091,14 +2099,14 @@ def customization_request():
 
         if not order:
             flash("Order not found in your account.")
-            return redirect(url_for("contact"))
+            return redirect(url_for("contact", order_id=order_number))
 
         cursor.execute("""
             INSERT INTO customization_requests
             (order_id, product, colours, details)
             VALUES (%s, %s, %s, %s)
         """, (
-            order_number,
+            order["order_number"],
             product,
             colours,
             details
@@ -2106,7 +2114,7 @@ def customization_request():
 
         connection.commit()
 
-        flash("Your customization request has been submitted!")
+        flash("Your customization request has been submitted and linked to your order!")
 
     except Exception:
         connection.rollback()
@@ -2119,11 +2127,365 @@ def customization_request():
 
     return redirect(url_for("contact"))
 
+
+# ---------------- FORGOT PASSWORD & RESET PASSWORD (LINK + OTP) ----------------
+
+PASSWORD_RESET_EXPIRY_MINUTES = 15
+PASSWORD_RESET_MAX_OTP_ATTEMPTS = 5
+PASSWORD_RESET_EMAIL_RATE_LIMIT = 3
+PASSWORD_RESET_IP_RATE_LIMIT = 5
+
+
+@app.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+
+        if not email or "@" not in email:
+            flash("Please enter a valid email address.")
+            return render_template("forgot_password.html", email=email)
+
+        client_ip = get_client_ip()
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        generic_message = (
+            "If an account with that email address exists, we have sent a "
+            "password reset link and a 6-digit OTP. Both expire in 15 minutes."
+        )
+
+        try:
+            # Rate limit by IP address (15-minute window)
+            if client_ip:
+                cursor.execute("""
+                    SELECT COUNT(*) AS cnt
+                    FROM password_reset_requests
+                    WHERE request_ip = %s
+                      AND created_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)
+                """, (client_ip,))
+                ip_count = cursor.fetchone()["cnt"]
+                if ip_count >= PASSWORD_RESET_IP_RATE_LIMIT:
+                    flash("Too many password reset requests. Please wait 15 minutes and try again.")
+                    return render_template("forgot_password.html", email=email), 429
+
+            # Rate limit by email address (15-minute window)
+            cursor.execute("""
+                SELECT COUNT(*) AS cnt
+                FROM password_reset_requests
+                WHERE email = %s
+                  AND created_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)
+            """, (email,))
+            email_count = cursor.fetchone()["cnt"]
+            if email_count >= PASSWORD_RESET_EMAIL_RATE_LIMIT:
+                flash("Too many reset requests for this email. Please wait 15 minutes before trying again.")
+                return render_template("forgot_password.html", email=email), 429
+
+            cursor.execute("""
+                SELECT id, name, email, role
+                FROM users
+                WHERE email = %s
+            """, (email,))
+            user = cursor.fetchone()
+
+            if user:
+                raw_token = secrets.token_urlsafe(32)
+                token_hash = hash_reset_token(raw_token)
+                otp = f"{secrets.randbelow(1000000):06d}"
+                otp_hash = generate_password_hash(otp)
+
+                # Invalidate any older unused reset tokens for this account
+                cursor.execute("""
+                    UPDATE password_reset_requests
+                    SET is_used = 1,
+                        used_at = NOW()
+                    WHERE user_id = %s
+                      AND is_used = 0
+                """, (user["id"],))
+
+                cursor.execute("""
+                    INSERT INTO password_reset_requests (
+                        user_id,
+                        email,
+                        token_hash,
+                        otp_hash,
+                        attempts,
+                        max_attempts,
+                        is_used,
+                        expires_at,
+                        request_ip
+                    )
+                    VALUES (
+                        %s, %s, %s, %s, 0, %s, 0,
+                        DATE_ADD(NOW(), INTERVAL %s MINUTE), %s
+                    )
+                """, (
+                    user["id"],
+                    user["email"],
+                    token_hash,
+                    otp_hash,
+                    PASSWORD_RESET_MAX_OTP_ATTEMPTS,
+                    PASSWORD_RESET_EXPIRY_MINUTES,
+                    client_ip or None
+                ))
+
+                connection.commit()
+
+                base_url = os.getenv("APP_BASE_URL", "").strip().rstrip("/")
+                if not base_url:
+                    base_url = request.url_root.rstrip("/")
+                reset_url = f"{base_url}{url_for('reset_password', token=raw_token)}"
+
+                sent = send_password_reset_email(
+                    user["email"],
+                    user["name"],
+                    otp,
+                    reset_url
+                )
+                if not sent:
+                    app.logger.warning(
+                        "Password reset email could not be delivered for user_id=%s",
+                        user["id"]
+                    )
+                    flash(
+                        "We could not send the reset email right now because email service "
+                        "is not configured or temporarily unavailable. Please try again later."
+                    )
+                    return render_template("forgot_password.html", email=email)
+
+            flash(generic_message)
+            return render_template("forgot_password.html", email="", submitted=True)
+
+        except Exception:
+            connection.rollback()
+            app.logger.exception("Forgot password request failed")
+            flash("Unable to process your request right now. Please try again.")
+            return render_template("forgot_password.html", email=email)
+
+        finally:
+            cursor.close()
+            connection.close()
+
+    return render_template("forgot_password.html", email="")
+
+
+@app.route("/reset-password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+
+    if not token or len(token) < 20:
+        flash("This password reset link is invalid.")
+        return redirect(url_for("forgot_password"))
+
+    token_hash = hash_reset_token(token)
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        if request.method == "GET":
+            cursor.execute("""
+                SELECT
+                    id,
+                    email,
+                    attempts,
+                    max_attempts,
+                    is_used,
+                    expires_at <= NOW() AS is_expired
+                FROM password_reset_requests
+                WHERE token_hash = %s
+            """, (token_hash,))
+            reset_row = cursor.fetchone()
+
+            if not reset_row:
+                return render_template(
+                    "reset_password.html",
+                    token_invalid=True,
+                    error_message="This password reset link is invalid."
+                ), 400
+
+            if reset_row["is_used"]:
+                return render_template(
+                    "reset_password.html",
+                    token_invalid=True,
+                    error_message="This password reset link has already been used."
+                ), 400
+
+            if reset_row["is_expired"]:
+                return render_template(
+                    "reset_password.html",
+                    token_invalid=True,
+                    error_message="This password reset link has expired. Please request a new one."
+                ), 400
+
+            if reset_row["attempts"] >= reset_row["max_attempts"]:
+                return render_template(
+                    "reset_password.html",
+                    token_invalid=True,
+                    error_message="Maximum incorrect OTP attempts reached. Please request a new reset link."
+                ), 400
+
+            remaining = reset_row["max_attempts"] - reset_row["attempts"]
+            return render_template(
+                "reset_password.html",
+                token=token,
+                email=reset_row["email"],
+                remaining_attempts=remaining,
+                token_invalid=False
+            )
+
+        # POST: verify token, OTP, and new password
+        otp = request.form.get("otp", "").strip()
+        new_password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        connection.start_transaction()
+
+        cursor.execute("""
+            SELECT
+                id,
+                user_id,
+                email,
+                otp_hash,
+                attempts,
+                max_attempts,
+                is_used,
+                expires_at <= NOW() AS is_expired
+            FROM password_reset_requests
+            WHERE token_hash = %s
+            FOR UPDATE
+        """, (token_hash,))
+        reset_row = cursor.fetchone()
+
+        if not reset_row:
+            connection.rollback()
+            return render_template(
+                "reset_password.html",
+                token_invalid=True,
+                error_message="This password reset link is invalid."
+            ), 400
+
+        if reset_row["is_used"]:
+            connection.rollback()
+            return render_template(
+                "reset_password.html",
+                token_invalid=True,
+                error_message="This password reset link has already been used."
+            ), 400
+
+        if reset_row["is_expired"]:
+            connection.rollback()
+            return render_template(
+                "reset_password.html",
+                token_invalid=True,
+                error_message="This password reset link has expired. Please request a new one."
+            ), 400
+
+        if reset_row["attempts"] >= reset_row["max_attempts"]:
+            connection.rollback()
+            return render_template(
+                "reset_password.html",
+                token_invalid=True,
+                error_message="Maximum incorrect OTP attempts reached. Please request a new reset link."
+            ), 400
+
+        remaining = reset_row["max_attempts"] - reset_row["attempts"]
+
+        # Validate password fields BEFORE counting OTP attempts only if format missing?
+        # Check OTP first so attackers cannot probe OTP with dummy passwords without increment.
+        if not re.fullmatch(r"\d{6}", otp) or not check_password_hash(reset_row["otp_hash"], otp):
+            new_attempts = reset_row["attempts"] + 1
+            cursor.execute("""
+                UPDATE password_reset_requests
+                SET attempts = %s
+                WHERE id = %s
+            """, (new_attempts, reset_row["id"]))
+
+            if new_attempts >= reset_row["max_attempts"]:
+                cursor.execute("""
+                    UPDATE password_reset_requests
+                    SET is_used = 1,
+                        used_at = NOW()
+                    WHERE id = %s
+                """, (reset_row["id"],))
+                connection.commit()
+                return render_template(
+                    "reset_password.html",
+                    token_invalid=True,
+                    error_message="Maximum incorrect OTP attempts (5) reached. Please request a new reset link."
+                ), 400
+
+            connection.commit()
+            left = reset_row["max_attempts"] - new_attempts
+            flash(f"Invalid OTP. You have {left} attempt(s) remaining.")
+            return render_template(
+                "reset_password.html",
+                token=token,
+                email=reset_row["email"],
+                remaining_attempts=left,
+                token_invalid=False
+            ), 400
+
+        if len(new_password) < 8:
+            connection.rollback()
+            flash("New password must contain at least 8 characters.")
+            return render_template(
+                "reset_password.html",
+                token=token,
+                email=reset_row["email"],
+                remaining_attempts=remaining,
+                token_invalid=False
+            ), 400
+
+        if new_password != confirm_password:
+            connection.rollback()
+            flash("Passwords do not match. Please confirm your new password.")
+            return render_template(
+                "reset_password.html",
+                token=token,
+                email=reset_row["email"],
+                remaining_attempts=remaining,
+                token_invalid=False
+            ), 400
+
+        new_password_hash = generate_password_hash(new_password)
+
+        cursor.execute("""
+            UPDATE users
+            SET password_hash = %s
+            WHERE id = %s
+        """, (new_password_hash, reset_row["user_id"]))
+
+        cursor.execute("""
+            UPDATE password_reset_requests
+            SET is_used = 1,
+                used_at = NOW()
+            WHERE id = %s
+        """, (reset_row["id"],))
+
+        connection.commit()
+
+        flash("Your password has been reset successfully! Please sign in with your new password.")
+        return redirect(url_for("login"))
+
+    except Exception:
+        connection.rollback()
+        app.logger.exception("Password reset failed")
+        flash("Unable to reset your password right now. Please try again.")
+        return render_template(
+            "reset_password.html",
+            token=token,
+            token_invalid=False
+        ), 500
+
+    finally:
+        cursor.close()
+        connection.close()
+
+
 # ---------------- RUN APPLICATION ----------------
 if __name__ == "__main__":
 
     app.run(
         host="0.0.0.0",
         port=5000,
-        debug=True
+        debug=os.getenv("FLASK_DEBUG", "0") == "1"
     )

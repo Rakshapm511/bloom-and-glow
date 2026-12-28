@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -20,7 +19,7 @@ body {
 }
 
 .container {
-    max-width: 1150px;
+    max-width: 1180px;
     margin: auto;
     padding: 30px 5%;
 }
@@ -41,7 +40,7 @@ body {
 
 .header p {
     color: #806d70;
-    margin-bottom: 0;
+    margin: 6px 0 0;
 }
 
 .header-actions {
@@ -54,11 +53,16 @@ button, .btn {
     border: none;
     background: #bd6c85;
     color: white;
-    padding: 11px 18px;
+    padding: 10px 18px;
     border-radius: 22px;
     cursor: pointer;
     text-decoration: none;
     font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.2s ease, transform 0.15s ease;
 }
 
 button:hover, .btn:hover {
@@ -67,6 +71,36 @@ button:hover, .btn:hover {
 
 .secondary {
     background: #806d70;
+}
+
+.secondary:hover {
+    background: #635255;
+}
+
+.btn-disable {
+    background: #b5485d;
+}
+
+.btn-disable:hover {
+    background: #8e3346;
+}
+
+.btn-enable {
+    background: #2f855a;
+}
+
+.btn-enable:hover {
+    background: #236746;
+}
+
+.btn-outline {
+    background: #fce9ee;
+    color: #93445f;
+    border: 1px solid #e6bfca;
+}
+
+.btn-outline:hover {
+    background: #f5d4de;
 }
 
 .stats {
@@ -79,7 +113,7 @@ button:hover, .btn:hover {
 .stat-card {
     background: white;
     padding: 22px;
-    border-radius: 15px;
+    border-radius: 16px;
     box-shadow: 0 4px 15px #ead6da;
 }
 
@@ -105,6 +139,12 @@ button:hover, .btn:hover {
 
 .section-heading h2 {
     color: #93445f;
+    margin: 0;
+}
+
+.section-heading p {
+    margin: 5px 0 0;
+    color: #806d70;
 }
 
 .category-tabs {
@@ -114,21 +154,26 @@ button:hover, .btn:hover {
     margin: 20px 0;
     padding: 12px;
     background: #f9e9ed;
-    border-radius: 15px;
+    border-radius: 16px;
 }
 
 .tab-button {
     flex: 1;
-    min-width: 120px;
+    min-width: 140px;
     background: transparent;
     color: #93445f;
     font-weight: bold;
+}
+
+.tab-button:hover {
+    background: #f1d3dc;
 }
 
 .tab-button.active {
     background: #bd6c85;
     color: white;
 }
+
 .product-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -141,25 +186,39 @@ button:hover, .btn:hover {
     overflow: hidden;
     background: white;
     border-radius: 16px;
-    padding: 18px;
+    padding: 20px;
     box-shadow: 0 4px 15px #ead6da;
+    border: 1px solid #f4dde3;
+}
+
+.product-card.is-disabled {
+    background: #fff8f8;
+    border-color: #ecc9d1;
 }
 
 .product-top {
     display: flex;
     align-items: flex-start;
-    gap: 15px;
+    gap: 16px;
     min-width: 0;
 }
 
-.product-card .product-top img {
-    display: block;
-    width: 110px;
-    height: 110px;
-    min-width: 110px;
-    max-width: 110px;
+.product-card .product-top img,
+.image-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 112px;
+    height: 112px;
+    min-width: 112px;
+    max-width: 112px;
     object-fit: cover;
     border-radius: 12px;
+    background: #fce9ee;
+    color: #b75d78;
+    font-size: 13px;
+    text-align: center;
+    padding: 6px;
 }
 
 .product-info {
@@ -170,18 +229,11 @@ button:hover, .btn:hover {
 
 .product-info h3 {
     color: #a95775;
-    margin-top: 0;
-}
-
-.product-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 18px;
+    margin: 0 0 6px;
 }
 
 .product-info p {
-    margin: 5px 0;
+    margin: 4px 0;
     font-size: 14px;
 }
 
@@ -190,6 +242,7 @@ button:hover, .btn:hover {
     padding: 5px 12px;
     border-radius: 20px;
     font-size: 12px;
+    font-weight: bold;
     margin-top: 8px;
 }
 
@@ -203,12 +256,76 @@ button:hover, .btn:hover {
     color: #a01010;
 }
 
+.availability-box {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: #fff7f8;
+    border: 1px solid #efd6dd;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.availability-box strong {
+    color: #93445f;
+}
+
+.availability-meta {
+    color: #806d70;
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+.product-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.history-details {
+    margin-top: 14px;
+    border-top: 1px solid #f0dbe0;
+    padding-top: 10px;
+}
+
+.history-details summary {
+    cursor: pointer;
+    color: #93445f;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.history-list {
+    list-style: none;
+    padding: 0;
+    margin: 10px 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.history-item {
+    background: #fffaf7;
+    border-left: 3px solid #c87991;
+    padding: 8px 11px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+
+.history-item small {
+    color: #806d70;
+    display: block;
+    margin-top: 3px;
+}
+
 .edit-panel, .add-panel {
     background: #fff7f8;
     border: 1px solid #efd6dd;
-    border-radius: 13px;
-    padding: 18px;
-    margin-top: 15px;
+    border-radius: 14px;
+    padding: 20px;
+    margin-top: 16px;
 }
 
 input, textarea, select {
@@ -219,11 +336,14 @@ input, textarea, select {
     border: 1px solid #d9a8b7;
     border-radius: 8px;
     background: white;
+    color: #523b3f;
+    font-size: 14px;
 }
 
 label {
     font-size: 14px;
     font-weight: bold;
+    color: #7c4257;
 }
 
 .empty {
@@ -239,15 +359,104 @@ label {
     text-align: center;
     color: #93445f;
     background: #f9e9ed;
-    padding: 12px;
-    border-radius: 10px;
+    border: 1px solid #ebcad4;
+    padding: 12px 16px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+}
+
+/* Modal Styles */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(66, 33, 46, 0.52);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10000;
+    padding: 18px;
+}
+
+.modal-card {
+    background: #fffaf7;
+    width: 100%;
+    max-width: 520px;
+    border-radius: 20px;
+    padding: 26px;
+    box-shadow: 0 14px 40px rgba(70, 28, 44, 0.25);
+    border: 1px solid #edd2da;
+    max-height: 92vh;
+    overflow-y: auto;
+}
+
+.modal-card h2 {
+    margin: 0 0 14px;
+    color: #b75d78;
+}
+
+.modal-summary {
+    background: white;
+    border: 1px solid #f0dbe0;
+    border-radius: 12px;
+    padding: 13px 15px;
+    margin-bottom: 16px;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.modal-status-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-top: 4px;
+}
+
+.reason-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 8px 0 12px;
+}
+
+.reason-chip {
+    background: #fce9ee;
+    color: #843d55;
+    border: 1px solid #e7beca;
+    border-radius: 18px;
+    padding: 6px 11px;
+    font-size: 12px;
+    cursor: pointer;
+    text-align: left;
+}
+
+.reason-chip:hover {
+    background: #f3d0db;
+}
+
+.modal-error {
+    color: #a01010;
+    background: #ffe8e8;
+    border: 1px solid #f3c1c1;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin: -6px 0 12px;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
 }
 
 [hidden] {
     display: none !important;
 }
 
-@media(max-width: 700px) {
+@media(max-width: 750px) {
     .container {
         padding: 20px 4%;
     }
@@ -265,9 +474,12 @@ label {
         align-items: flex-start;
     }
 
-    .product img {
-        width: 85px;
-        height: 85px;
+    .product-card .product-top img,
+    .image-placeholder {
+        width: 88px;
+        height: 88px;
+        min-width: 88px;
+        max-width: 88px;
     }
 }
 </style>
@@ -275,18 +487,180 @@ label {
 
 <body>
 
+{# Reusable product card macro so all 3 categories stay consistent #}
+{% macro render_product_card(product, tab_name) %}
+    {% set history = history_by_product.get(product.id, []) %}
+    <div class="product-card {% if not product.is_active %}is-disabled{% endif %}">
+
+        <div class="product-top">
+            {% if product.image %}
+            <img src="{{ url_for('static', filename=product.image) }}"
+                 alt="{{ product.name }}">
+            {% else %}
+            <div class="image-placeholder">No Image</div>
+            {% endif %}
+
+            <div class="product-info">
+                <h3>{{ product.name }}</h3>
+                <p>Product ID: {{ product.id }}</p>
+                <p>Price: ₹{{ product.price }}</p>
+                <p>Stock: {{ product.stock }}</p>
+
+                {% if product.is_active %}
+                <span class="status active-status">● Enabled</span>
+                {% else %}
+                <span class="status inactive-status">● Disabled</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="availability-box">
+            <strong>Availability Reason:</strong>
+            <span>{{ product.availability_reason or "No reason recorded yet." }}</span>
+            {% if product.availability_updated_at %}
+            <div class="availability-meta">
+                Last updated: {{ product.availability_updated_at }}
+                {% if product.availability_updated_by_name %}
+                    by {{ product.availability_updated_by_name }}
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="product-actions">
+            <button type="button"
+                    onclick="toggleEdit('edit-{{ tab_name }}-{{ product.id }}')">
+                Edit Product
+            </button>
+
+            {% if product.is_active %}
+            <button type="button"
+                    class="btn-disable availability-trigger"
+                    data-mode="toggle"
+                    data-action-url="{{ url_for('toggle_product', product_id=product.id) }}"
+                    data-product-name="{{ product.name }}"
+                    data-current-status="Enabled"
+                    data-new-status="Disabled"
+                    data-target-status="0"
+                    data-current-reason=""
+                    data-tab="{{ tab_name }}">
+                Disable
+            </button>
+            {% else %}
+            <button type="button"
+                    class="btn-enable availability-trigger"
+                    data-mode="toggle"
+                    data-action-url="{{ url_for('toggle_product', product_id=product.id) }}"
+                    data-product-name="{{ product.name }}"
+                    data-current-status="Disabled"
+                    data-new-status="Enabled"
+                    data-target-status="1"
+                    data-current-reason=""
+                    data-tab="{{ tab_name }}">
+                Enable
+            </button>
+            {% endif %}
+
+            <button type="button"
+                    class="btn-outline availability-trigger"
+                    data-mode="reason"
+                    data-action-url="{{ url_for('update_availability_reason', product_id=product.id) }}"
+                    data-product-name="{{ product.name }}"
+                    data-current-status="{{ 'Enabled' if product.is_active else 'Disabled' }}"
+                    data-new-status="{{ 'Enabled' if product.is_active else 'Disabled' }}"
+                    data-target-status=""
+                    data-current-reason="{{ product.availability_reason or '' }}"
+                    data-tab="{{ tab_name }}">
+                Edit Reason
+            </button>
+        </div>
+
+        <details class="history-details">
+            <summary>Availability History ({{ history|length }})</summary>
+            {% if history %}
+            <ul class="history-list">
+                {% for entry in history %}
+                <li class="history-item">
+                    {% if entry.previous_status == entry.new_status %}
+                        <strong>Reason Updated</strong>
+                        ({{ 'Enabled' if entry.new_status else 'Disabled' }})
+                    {% else %}
+                        <strong>{{ 'Enabled' if entry.previous_status else 'Disabled' }} → {{ 'Enabled' if entry.new_status else 'Disabled' }}</strong>
+                    {% endif %}
+                    — {{ entry.reason }}
+                    <small>
+                        By {{ entry.seller_name or 'Seller #' ~ entry.seller_id }} • {{ entry.changed_at }}
+                    </small>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p style="font-size:13px;color:#806d70;margin:8px 0 0;">No availability changes recorded yet.</p>
+            {% endif %}
+        </details>
+
+        <div class="edit-panel"
+             id="edit-{{ tab_name }}-{{ product.id }}" hidden>
+
+            <h3>Edit Product</h3>
+
+            <form method="POST"
+                  action="{{ url_for('edit_product', product_id=product.id) }}"
+                  enctype="multipart/form-data">
+
+                <label>Product Name</label>
+                <input name="name" value="{{ product.name }}" required>
+
+                <label>Description</label>
+                <textarea name="description">{{ product.description or "" }}</textarea>
+
+                <label>Category</label>
+                <select name="category" required>
+                    <option value="Flowers" {% if product.category == "Flowers" %}selected{% endif %}>Flowers</option>
+                    <option value="Candles" {% if product.category == "Candles" %}selected{% endif %}>Candles</option>
+                    <option value="Bouquets" {% if product.category == "Bouquets" %}selected{% endif %}>Bouquets</option>
+                </select>
+
+                <label>Price (₹)</label>
+                <input type="number" name="price"
+                       value="{{ product.price }}" min="0"
+                       step="0.01" required>
+
+                <label>Stock</label>
+                <input type="number" name="stock"
+                       value="{{ product.stock }}" min="0" required>
+
+                <label>Replace Image</label>
+                <input type="file" name="image"
+                       accept=".png,.jpg,.jpeg,.webp">
+
+                <button type="submit">Save Changes</button>
+                <button type="button" class="secondary"
+                        onclick="toggleEdit('edit-{{ tab_name }}-{{ product.id }}')">
+                    Cancel
+                </button>
+            </form>
+        </div>
+
+    </div>
+{% endmacro %}
+
 <div class="container">
 
     <!-- HEADER -->
     <header class="header">
         <div>
             <h1>Bloom & Glow ♡</h1>
-            <p>Welcome, {{ session.get("name", "Seller") }}!</p>
+            <p>Welcome, {{ session.get("name", "Seller") }}! Manage your handmade products and availability.</p>
         </div>
 
         <div class="header-actions">
             <a class="btn secondary" href="{{ url_for('home') }}">
                 Main Website
+            </a>
+
+            <a class="btn" href="{{ url_for('seller_orders') }}">
+                📦 Manage Orders
             </a>
 
             <a class="btn secondary" href="{{ url_for('seller_requests') }}">
@@ -320,12 +694,12 @@ label {
 
         <div class="stat-card">
             <h2>{{ products|selectattr("is_active")|list|length }}</h2>
-            <p>Active Products</p>
+            <p>Enabled Products</p>
         </div>
 
         <div class="stat-card">
             <h2>{{ products|rejectattr("is_active")|list|length }}</h2>
-            <p>Inactive Products</p>
+            <p>Disabled Products</p>
         </div>
 
     </div>
@@ -335,7 +709,7 @@ label {
     <div class="section-heading">
         <div>
             <h2>Manage Your Collections</h2>
-            <p>Select a category to manage its products.</p>
+            <p>Select a category to edit products or enable/disable them with a reason.</p>
         </div>
 
         <button type="button" id="addProductButton">
@@ -380,417 +754,148 @@ label {
                    accept=".png,.jpg,.jpeg,.webp">
 
             <button type="submit">Save Product</button>
-
-            <button type="button" class="secondary"
-                    id="cancelAddProduct">
+            <button type="button" class="secondary" id="cancelAddProduct">
                 Cancel
             </button>
-<a href="{{ url_for('seller_orders') }}" class="seller-btn">
-    📦 Manage Orders
-</a>
         </form>
     </div>
 
 
+    {% set flower_products = products|selectattr("category", "equalto", "Flowers")|list %}
+    {% set candle_products = products|selectattr("category", "equalto", "Candles")|list %}
+    {% set bouquet_products = products|selectattr("category", "equalto", "Bouquets")|list %}
+
     <!-- CATEGORY TABS -->
     <div class="category-tabs">
 
-        <button type="button" class="tab-button active"
+        <button type="button" class="tab-button {% if active_tab == 'flowers' %}active{% endif %}"
                 data-tab="flowers">
-            🌷 Flowers
+            🌷 Flowers ({{ flower_products|length }})
         </button>
 
-        <button type="button" class="tab-button"
+        <button type="button" class="tab-button {% if active_tab == 'candles' %}active{% endif %}"
                 data-tab="candles">
-            🕯️ Candles
+            🕯️ Candles ({{ candle_products|length }})
         </button>
 
-        <button type="button" class="tab-button"
+        <button type="button" class="tab-button {% if active_tab == 'bouquets' %}active{% endif %}"
                 data-tab="bouquets">
-            💐 Bouquets
+            💐 Bouquets ({{ bouquet_products|length }})
         </button>
 
     </div>
 
 
     <!-- FLOWERS -->
-    <section class="category-panel" id="flowers">
-
+    <section class="category-panel" id="flowers" {% if active_tab != 'flowers' %}hidden{% endif %}>
         <h2>🌷 Flowers</h2>
-
-        {% set category_products = products
-            |selectattr("category", "equalto", "Flowers")|list %}
-
-        {% if category_products %}
-
+        {% if flower_products %}
         <div class="product-grid">
-
-            {% for product in category_products %}
-
-            <div class="product-card">
-
-                <div class="product-top">
-
-                    {% if product.image %}
-                    <img src="{{ url_for('static', filename=product.image) }}"
-                         alt="{{ product.name }}">
-                    {% else %}
-                    <img src="{{ url_for('static', filename='images/placeholder.png') }}"
-                         alt="No product image">
-                    {% endif %}
-
-                    <div class="product-info">
-                        <h3>{{ product.name }}</h3>
-                        <p>Product ID: {{ product.id }}</p>
-                        <p>Price: ₹{{ product.price }}</p>
-                        <p>Stock: {{ product.stock }}</p>
-
-                        {% if product.is_active %}
-                        <span class="status active-status">● Active</span>
-                        {% else %}
-                        <span class="status inactive-status">● Inactive</span>
-                        {% endif %}
-                    </div>
-
-                </div>
-
-                <div class="product-actions">
-
-                    <button type="button"
-                            onclick="toggleEdit('edit-flowers-{{ product.id }}')">
-                        Edit
-                    </button>
-
-                    <form method="POST"
-                          action="{{ url_for('toggle_product', product_id=product.id) }}">
-
-                        {% if product.is_active %}
-                        <button type="submit" class="secondary">Deactivate</button>
-                        {% else %}
-                        <button type="submit">Activate</button>
-                        {% endif %}
-
-                    </form>
-
-                </div>
-
-                <div class="edit-panel"
-                     id="edit-flowers-{{ product.id }}" hidden>
-
-                    <h3>Edit Product</h3>
-
-                    <form method="POST"
-                          action="{{ url_for('edit_product', product_id=product.id) }}"
-                          enctype="multipart/form-data">
-
-                        <label>Product Name</label>
-                        <input name="name" value="{{ product.name }}" required>
-
-                        <label>Description</label>
-                        <textarea name="description">{{ product.description or "" }}</textarea>
-
-                        <label>Category</label>
-                        <select name="category" required>
-                            <option value="Flowers" {% if product.category == "Flowers" %}selected{% endif %}>Flowers</option>
-                            <option value="Candles" {% if product.category == "Candles" %}selected{% endif %}>Candles</option>
-                            <option value="Bouquets" {% if product.category == "Bouquets" %}selected{% endif %}>Bouquets</option>
-                        </select>
-
-                        <label>Price</label>
-                        <input type="number" name="price"
-                               value="{{ product.price }}" min="0"
-                               step="0.01" required>
-
-                        <label>Stock</label>
-                        <input type="number" name="stock"
-                               value="{{ product.stock }}" min="0" required>
-
-                        <label>Replace Image</label>
-                        <input type="file" name="image"
-                               accept=".png,.jpg,.jpeg,.webp">
-
-                        <button type="submit">Save Changes</button>
-                        <button type="button" class="secondary"
-                                onclick="toggleEdit('edit-flowers-{{ product.id }}')">
-                            Cancel
-                        </button>
-
-                    </form>
-                </div>
-
-            </div>
-
+            {% for product in flower_products %}
+                {{ render_product_card(product, 'flowers') }}
             {% endfor %}
-
         </div>
-
         {% else %}
         <div class="empty">No flower products available yet.</div>
         {% endif %}
-
     </section>
 
 
     <!-- CANDLES -->
-    <section class="category-panel" id="candles" hidden>
-
+    <section class="category-panel" id="candles" {% if active_tab != 'candles' %}hidden{% endif %}>
         <h2>🕯️ Candles</h2>
-
-        {% set category_products = products
-            |selectattr("category", "equalto", "Candles")|list %}
-
-        {% if category_products %}
-
+        {% if candle_products %}
         <div class="product-grid">
-
-            {% for product in category_products %}
-
-            <div class="product-card">
-
-                <div class="product-top">
-
-                    {% if product.image %}
-                    <img src="{{ url_for('static', filename=product.image) }}"
-                         alt="{{ product.name }}">
-                    {% endif %}
-
-                    <div class="product-info">
-                        <h3>{{ product.name }}</h3>
-                        <p>Product ID: {{ product.id }}</p>
-                        <p>Price: ₹{{ product.price }}</p>
-                        <p>Stock: {{ product.stock }}</p>
-
-                        {% if product.is_active %}
-                        <span class="status active-status">● Active</span>
-                        {% else %}
-                        <span class="status inactive-status">● Inactive</span>
-                        {% endif %}
-                    </div>
-
-                </div>
-
-                <div class="product-actions">
-
-                    <button type="button"
-                            onclick="toggleEdit('edit-candles-{{ product.id }}')">
-                        Edit
-                    </button>
-
-                    <form method="POST"
-                          action="{{ url_for('toggle_product', product_id=product.id) }}">
-
-                        {% if product.is_active %}
-                        <button type="submit" class="secondary">Deactivate</button>
-                        {% else %}
-                        <button type="submit">Activate</button>
-                        {% endif %}
-
-                    </form>
-
-                </div>
-
-                <div class="edit-panel"
-                     id="edit-candles-{{ product.id }}" hidden>
-
-                    <h3>Edit Product</h3>
-
-                    <form method="POST"
-                          action="{{ url_for('edit_product', product_id=product.id) }}"
-                          enctype="multipart/form-data">
-
-                        <label>Product Name</label>
-                        <input name="name" value="{{ product.name }}" required>
-
-                        <label>Description</label>
-                        <textarea name="description">{{ product.description or "" }}</textarea>
-
-                        <label>Category</label>
-                        <select name="category" required>
-                            <option value="Flowers" {% if product.category == "Flowers" %}selected{% endif %}>Flowers</option>
-                            <option value="Candles" {% if product.category == "Candles" %}selected{% endif %}>Candles</option>
-                            <option value="Bouquets" {% if product.category == "Bouquets" %}selected{% endif %}>Bouquets</option>
-                        </select>
-
-                        <label>Price</label>
-                        <input type="number" name="price"
-                               value="{{ product.price }}" min="0"
-                               step="0.01" required>
-
-                        <label>Stock</label>
-                        <input type="number" name="stock"
-                               value="{{ product.stock }}" min="0" required>
-
-                        <label>Replace Image</label>
-                        <input type="file" name="image"
-                               accept=".png,.jpg,.jpeg,.webp">
-
-                        <button type="submit">Save Changes</button>
-                        <button type="button" class="secondary"
-                                onclick="toggleEdit('edit-candles-{{ product.id }}')">
-                            Cancel
-                        </button>
-
-                    </form>
-                </div>
-
-            </div>
-
+            {% for product in candle_products %}
+                {{ render_product_card(product, 'candles') }}
             {% endfor %}
-
         </div>
-
         {% else %}
         <div class="empty">No candle products available yet.</div>
         {% endif %}
-
     </section>
 
 
     <!-- BOUQUETS -->
-    <section class="category-panel" id="bouquets" hidden>
-
+    <section class="category-panel" id="bouquets" {% if active_tab != 'bouquets' %}hidden{% endif %}>
         <h2>💐 Bouquets</h2>
-
-        {% set category_products = products
-            |selectattr("category", "equalto", "Bouquets")|list %}
-
-        {% if category_products %}
-
+        {% if bouquet_products %}
         <div class="product-grid">
-
-            {% for product in category_products %}
-
-            <div class="product-card">
-
-                <div class="product-top">
-
-                    {% if product.image %}
-                    <img src="{{ url_for('static', filename=product.image) }}"
-                         alt="{{ product.name }}">
-                    {% endif %}
-
-                    <div class="product-info">
-                        <h3>{{ product.name }}</h3>
-                        <p>Product ID: {{ product.id }}</p>
-                        <p>Price: ₹{{ product.price }}</p>
-                        <p>Stock: {{ product.stock }}</p>
-
-                        {% if product.is_active %}
-                        <span class="status active-status">● Active</span>
-                        {% else %}
-                        <span class="status inactive-status">● Inactive</span>
-                        {% endif %}
-                    </div>
-
-                </div>
-
-                <div class="product-actions">
-
-                    <button type="button"
-                            onclick="toggleEdit('edit-bouquets-{{ product.id }}')">
-                        Edit
-                    </button>
-
-                    <form method="POST"
-                          action="{{ url_for('toggle_product', product_id=product.id) }}">
-
-                        {% if product.is_active %}
-                        <button type="submit" class="secondary">Deactivate</button>
-                        {% else %}
-                        <button type="submit">Activate</button>
-                        {% endif %}
-
-                    </form>
-
-                </div>
-
-                <div class="edit-panel"
-                     id="edit-bouquets-{{ product.id }}" hidden>
-
-                    <h3>Edit Product</h3>
-
-                    <form method="POST"
-                          action="{{ url_for('edit_product', product_id=product.id) }}"
-                          enctype="multipart/form-data">
-
-                        <label>Product Name</label>
-                        <input name="name" value="{{ product.name }}" required>
-
-                        <label>Description</label>
-                        <textarea name="description">{{ product.description or "" }}</textarea>
-
-                        <label>Category</label>
-                        <select name="category" required>
-                            <option value="Flowers" {% if product.category == "Flowers" %}selected{% endif %}>Flowers</option>
-                            <option value="Candles" {% if product.category == "Candles" %}selected{% endif %}>Candles</option>
-                            <option value="Bouquets" {% if product.category == "Bouquets" %}selected{% endif %}>Bouquets</option>
-                        </select>
-
-                        <label>Price</label>
-                        <input type="number" name="price"
-                               value="{{ product.price }}" min="0"
-                               step="0.01" required>
-
-                        <label>Stock</label>
-                        <input type="number" name="stock"
-                               value="{{ product.stock }}" min="0" required>
-
-                        <label>Replace Image</label>
-                        <input type="file" name="image"
-                               accept=".png,.jpg,.jpeg,.webp">
-
-                        <button type="submit">Save Changes</button>
-                        <button type="button" class="secondary"
-                                onclick="toggleEdit('edit-bouquets-{{ product.id }}')">
-                            Cancel
-                        </button>
-
-                    </form>
-                </div>
-
-            </div>
-
+            {% for product in bouquet_products %}
+                {{ render_product_card(product, 'bouquets') }}
             {% endfor %}
-
         </div>
-
         {% else %}
         <div class="empty">No bouquet products available yet.</div>
         {% endif %}
-
     </section>
-    <a href="{{ url_for('seller_orders') }}" class="seller-btn">
-    📦 Manage Orders
-</a>
+
+</div>
+
+
+<!-- ENABLE / DISABLE / EDIT REASON CONFIRMATION MODAL -->
+<div class="modal-overlay" id="availabilityModal" hidden aria-modal="true" role="dialog">
+    <div class="modal-card">
+        <h2 id="modalTitle">Confirm Availability Change</h2>
+
+        <div class="modal-summary">
+            <div><strong>Product:</strong> <span id="modalProductName"></span></div>
+            <div class="modal-status-row">
+                <span><strong>Current availability:</strong> <span id="modalCurrentStatus" class="status"></span></span>
+                <span>→</span>
+                <span><strong>New availability:</strong> <span id="modalNewStatus" class="status"></span></span>
+            </div>
+        </div>
+
+        <form id="availabilityForm" method="POST" action="">
+            <input type="hidden" name="target_status" id="modalTargetStatus" value="">
+            <input type="hidden" name="tab" id="modalTab" value="flowers">
+
+            <label for="modalReason">Reason (required) *</label>
+            <div class="reason-chips">
+                {% for example in reason_examples %}
+                <button type="button" class="reason-chip" data-reason="{{ example }}">
+                    {{ example }}
+                </button>
+                {% endfor %}
+            </div>
+
+            <textarea
+                id="modalReason"
+                name="reason"
+                rows="3"
+                maxlength="500"
+                placeholder="Explain why you are enabling, disabling, or updating this product..."
+                required></textarea>
+
+            <div class="modal-error" id="modalError" hidden></div>
+
+            <div class="modal-actions">
+                <button type="button" class="secondary" id="modalCancelBtn">Cancel</button>
+                <button type="submit" id="modalConfirmBtn">Confirm</button>
+            </div>
+        </form>
+    </div>
 </div>
 
 
 <script>
-
 // CATEGORY TAB SWITCHING
 const tabButtons = document.querySelectorAll(".tab-button");
 const categoryPanels = document.querySelectorAll(".category-panel");
 
 tabButtons.forEach(button => {
-
     button.addEventListener("click", function() {
-
         const selectedTab = this.dataset.tab;
-
-        tabButtons.forEach(tab => {
-            tab.classList.remove("active");
-        });
-
-        categoryPanels.forEach(panel => {
-            panel.hidden = true;
-        });
-
+        tabButtons.forEach(tab => tab.classList.remove("active"));
+        categoryPanels.forEach(panel => panel.hidden = true);
         this.classList.add("active");
-
         document.getElementById(selectedTab).hidden = false;
 
+        const url = new URL(window.location.href);
+        url.searchParams.set("tab", selectedTab);
+        window.history.replaceState({}, "", url.toString());
     });
-
 });
 
 
@@ -800,7 +905,6 @@ const addPanel = document.getElementById("addProductPanel");
 
 addButton.addEventListener("click", function() {
     addPanel.hidden = !addPanel.hidden;
-
     if (!addPanel.hidden) {
         addPanel.scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -813,17 +917,116 @@ document.getElementById("cancelAddProduct").addEventListener("click", function()
 
 // EDIT PRODUCT FORM
 function toggleEdit(id) {
-
     const panel = document.getElementById(id);
-
     panel.hidden = !panel.hidden;
-
     if (!panel.hidden) {
         panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
-
 }
 
+
+// AVAILABILITY CONFIRMATION MODAL
+const modal = document.getElementById("availabilityModal");
+const modalTitle = document.getElementById("modalTitle");
+const modalProductName = document.getElementById("modalProductName");
+const modalCurrentStatus = document.getElementById("modalCurrentStatus");
+const modalNewStatus = document.getElementById("modalNewStatus");
+const modalForm = document.getElementById("availabilityForm");
+const modalTargetStatus = document.getElementById("modalTargetStatus");
+const modalTab = document.getElementById("modalTab");
+const modalReason = document.getElementById("modalReason");
+const modalError = document.getElementById("modalError");
+const modalCancelBtn = document.getElementById("modalCancelBtn");
+
+const meaninglessReasons = new Set([
+    "na", "n/a", "none", "nil", "null", "no", "yes", "ok", "okay",
+    "test", "testing", "abc", "xyz", "idk", "asdf", "temp", "reason",
+    "update", "change", "changed", "dot", "dash", "blank", "empty"
+]);
+
+function setStatusBadge(el, statusText) {
+    el.textContent = "● " + statusText;
+    el.className = "status " + (statusText === "Enabled" ? "active-status" : "inactive-status");
+}
+
+function openAvailabilityModal(btn) {
+    const mode = btn.dataset.mode;
+    modalTitle.textContent = mode === "reason"
+        ? "Update Availability Reason"
+        : (btn.dataset.newStatus === "Enabled" ? "Confirm Enable Product" : "Confirm Disable Product");
+
+    modalProductName.textContent = btn.dataset.productName;
+    setStatusBadge(modalCurrentStatus, btn.dataset.currentStatus);
+    setStatusBadge(modalNewStatus, btn.dataset.newStatus);
+
+    modalForm.action = btn.dataset.actionUrl;
+    modalTargetStatus.value = btn.dataset.targetStatus;
+    modalTab.value = btn.dataset.tab || "flowers";
+    modalReason.value = btn.dataset.currentReason || "";
+    modalError.hidden = true;
+    modalError.textContent = "";
+
+    modal.hidden = false;
+    setTimeout(() => modalReason.focus(), 40);
+}
+
+function closeAvailabilityModal() {
+    modal.hidden = true;
+    modalError.hidden = true;
+}
+
+document.querySelectorAll(".availability-trigger").forEach(btn => {
+    btn.addEventListener("click", () => openAvailabilityModal(btn));
+});
+
+document.querySelectorAll(".reason-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+        modalReason.value = chip.dataset.reason;
+        modalError.hidden = true;
+        modalReason.focus();
+    });
+});
+
+modalCancelBtn.addEventListener("click", closeAvailabilityModal);
+
+modal.addEventListener("click", (event) => {
+    if (event.target === modal) {
+        closeAvailabilityModal();
+    }
+});
+
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.hidden) {
+        closeAvailabilityModal();
+    }
+});
+
+modalForm.addEventListener("submit", (event) => {
+    const cleaned = modalReason.value.replace(/\s+/g, " ").trim();
+    const stripped = cleaned.toLowerCase().replace(/^[.!?,;:\-_]+|[.!?,;:\-_]+$/g, "");
+    const letters = (cleaned.match(/[A-Za-z]/g) || []).length;
+
+    let err = "";
+    if (!cleaned) {
+        err = "Please enter a valid reason before confirming.";
+    } else if (cleaned.length < 5) {
+        err = "Reason must be at least 5 characters long.";
+    } else if (meaninglessReasons.has(stripped)) {
+        err = "Please provide a clear, meaningful reason.";
+    } else if (letters < 3) {
+        err = "Reason must contain a meaningful explanation using words.";
+    }
+
+    if (err) {
+        event.preventDefault();
+        modalError.textContent = err;
+        modalError.hidden = false;
+        modalReason.focus();
+        return;
+    }
+
+    modalReason.value = cleaned;
+});
 </script>
 
 </body>

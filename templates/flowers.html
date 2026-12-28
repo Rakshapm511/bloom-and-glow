@@ -196,6 +196,7 @@
 
         <p>Available: {{ product.stock }}</p>
 
+        {% if product.is_active and product.stock > 0 %}
         <button class="add-cart-btn"
                 data-product-id="{{ product.id }}"
                 data-name="{{ product.name }}"
@@ -203,6 +204,9 @@
                 data-image="{{ url_for('static', filename=product.image or '') }}">
             Add to Cart 🛒
         </button>
+        {% else %}
+        <p style="display:inline-block;background:#fce9ee;color:#a34f6b;padding:10px 20px;border-radius:25px;font-weight:bold;border:1px solid #e8b8c7;margin-top:15px;">Out of Stock</p>
+        {% endif %}
 
     </div>
 
@@ -223,8 +227,7 @@
 <a href="{{ url_for('cart') }}" class="cart-link">
     🛒 Cart (<span id="cart-count">0</span>)
 </a>
-<script src="{{ url_for('static', filename='bloom-showBloomAlert.js') }}"></script>
-<script src="{{ url_for('static', filename='cart.js') }}"></script>
+<script src="{{ url_for('static', filename='bloom-alert.js') }}"></script>
 <script src="{{ url_for('static', filename='cart.js') }}"></script>
 
 </body>

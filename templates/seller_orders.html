@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -15,12 +14,17 @@
 
 body {
     margin: 0;
-    padding: 30px 5%;
+    padding: 28px 5%;
     background: #fffaf7;
     color: #684c4c;
 }
 
-h1, h2 {
+.container {
+    max-width: 1180px;
+    margin: 0 auto;
+}
+
+h1, h2, h3, h4 {
     color: #593d46;
 }
 
@@ -30,7 +34,23 @@ header {
     align-items: center;
     flex-wrap: wrap;
     gap: 15px;
-    margin-bottom: 30px;
+    margin-bottom: 24px;
+}
+
+header h1 {
+    margin: 0;
+    color: #b75d78;
+}
+
+header p {
+    margin: 6px 0 0;
+    color: #806d70;
+}
+
+.header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 a, button {
@@ -38,332 +58,998 @@ a, button {
 }
 
 .btn {
-    display: inline-block;
-    padding: 10px 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 18px;
     border: none;
-    border-radius: 7px;
-    background: #c87991;
+    border-radius: 22px;
+    background: #bd6c85;
     color: white;
     text-decoration: none;
     font-size: 14px;
+    transition: background 0.2s ease;
 }
 
-.order-card {
-    background: white;
-    padding: 22px;
-    margin: 20px 0;
-    border-radius: 12px;
-    box-shadow: 0 3px 12px #00000010;
-    border: 1px solid #f0dedf;
+.btn:hover {
+    background: #93445f;
 }
 
-.order-card h3 {
-    color: #a65e78;
+.btn-secondary {
+    background: #806d70;
 }
 
-.order-card input,
-.order-card select,
-.order-card textarea {
-    width: 100%;
-    padding: 10px;
-    margin: 7px 0 14px;
-    border: 1px solid #dfc4ca;
-    border-radius: 6px;
+.btn-secondary:hover {
+    background: #635255;
 }
 
-.order-card img {
-    width: 120px;
-    height: 120px;
-    object-fit: cover;
-    border-radius: 8px;
-    margin: 8px;
+.btn-complete {
+    background: #2f855a;
 }
 
-form {
-    margin-top: 15px;
-}
-
-.section {
-    margin-top: 40px;
+.btn-complete:hover {
+    background: #236746;
 }
 
 .flash {
-    padding: 12px;
+    padding: 12px 16px;
     background: #fce9ef;
-    border-radius: 8px;
-    margin-bottom: 15px;
+    color: #93445f;
+    border: 1px solid #ecc6d1;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    text-align: center;
 }
 
-small {
-    color: #947b80;
+/* Summary Stats */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 16px;
+    padding: 16px 18px;
+    box-shadow: 0 4px 14px #ead6da;
+    border: 1px solid #f4dde3;
+}
+
+.stat-card h2 {
+    margin: 0 0 4px;
+    color: #b75d78;
+    font-size: 26px;
+}
+
+.stat-card p {
+    margin: 0;
+    color: #806d70;
+    font-size: 13px;
+}
+
+/* View Toggle (Pending / Completed) */
+.view-toggle {
+    display: inline-flex;
+    background: white;
+    border: 1px solid #e7cbd3;
+    border-radius: 28px;
+    padding: 5px;
+    gap: 5px;
+    margin-bottom: 18px;
+    box-shadow: 0 3px 10px #f0dde2;
+}
+
+.view-btn {
+    background: transparent;
+    color: #85465d;
+    border: none;
+    border-radius: 22px;
+    padding: 9px 18px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.view-btn:hover {
+    background: #fce9ee;
+}
+
+.view-btn.active {
+    background: #bd6c85;
+    color: white;
+}
+
+/* Category Tabs */
+.category-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px;
+    background: #f9e9ed;
+    border-radius: 16px;
+    margin-bottom: 24px;
+}
+
+.category-tab {
+    flex: 1;
+    min-width: 170px;
+    border: none;
+    border-radius: 20px;
+    padding: 12px 16px;
+    background: transparent;
+    color: #93445f;
+    font-size: 15px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.2s ease;
+}
+
+.category-tab:hover {
+    background: #f1d3dc;
+}
+
+.category-tab.active {
+    background: #bd6c85;
+    color: white;
+}
+
+.tab-count {
+    display: inline-block;
+    min-width: 24px;
+    padding: 2px 8px;
+    border-radius: 14px;
+    font-size: 12px;
+    background: rgba(147, 68, 95, 0.14);
+    color: inherit;
+}
+
+.category-tab.active .tab-count {
+    background: rgba(255, 255, 255, 0.26);
+    color: white;
+}
+
+/* Order Cards */
+.order-card {
+    background: white;
+    padding: 24px;
+    margin: 0 0 22px;
+    border-radius: 18px;
+    box-shadow: 0 5px 18px #ead6da;
+    border: 1px solid #f2dce2;
+}
+
+.order-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-bottom: 1px solid #f2dce2;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+}
+
+.order-header h3 {
+    margin: 0 0 6px;
+    color: #a65270;
+    font-size: 21px;
+}
+
+.order-date {
+    color: #8b7277;
+    font-size: 13px;
+}
+
+.badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    align-items: center;
+}
+
+.badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 18px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.badge-status {
+    background: #fce9ee;
+    color: #93445f;
+}
+
+.badge-completed {
+    background: #e0f4e5;
+    color: #24834a;
+}
+
+.badge-cancelled {
+    background: #ffe5e5;
+    color: #a01010;
+}
+
+.badge-category {
+    background: #fff2e8;
+    color: #8c5338;
+    border: 1px solid #f0d7c7;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.info-box {
+    background: #fff9fa;
+    border: 1px solid #f0dbe0;
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.info-box h4 {
+    margin: 0 0 8px;
+    color: #93445f;
+    font-size: 15px;
+}
+
+.info-box p {
+    margin: 3px 0;
+    overflow-wrap: anywhere;
+}
+
+/* Stage Progress Stepper */
+.stage-stepper {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 18px;
+}
+
+.step-pill {
+    padding: 6px 12px;
+    border-radius: 16px;
+    font-size: 12px;
+    background: #f6ecef;
+    color: #957980;
+    border: 1px solid #ebd7dd;
+}
+
+.step-pill.done {
+    background: #e5f5e9;
+    color: #247843;
+    border-color: #bfe4c8;
+}
+
+.step-pill.current {
+    background: #bd6c85;
+    color: white;
+    border-color: #bd6c85;
+    font-weight: bold;
+}
+
+/* Ordered Items */
+.items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 10px 0 14px;
+}
+
+.item-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #fff9fa;
+    border: 1px solid #f0dbe0;
+    border-radius: 12px;
+    padding: 11px 14px;
+}
+
+.item-row img,
+.item-placeholder {
+    width: 72px;
+    height: 72px;
+    min-width: 72px;
+    object-fit: cover;
+    border-radius: 10px;
+    background: #fce9ee;
+    color: #b75d78;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    text-align: center;
+}
+
+.item-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.item-details strong {
+    color: #6b3f4f;
+    display: block;
+    margin-bottom: 4px;
+}
+
+.item-details p {
+    margin: 2px 0;
+    font-size: 13.5px;
+}
+
+.item-cat-tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: #fce9ee;
+    color: #93445f;
+    margin-left: 6px;
+}
+
+.order-total-bar {
+    display: flex;
+    justify-content: flex-end;
+    padding: 10px 14px;
+    background: #fce9ee;
+    border-radius: 10px;
+    font-size: 17px;
+    font-weight: bold;
+    color: #8f3f5a;
+    margin-bottom: 18px;
+}
+
+/* Customization Section inside Order Card */
+.custom-box {
+    background: #fff5f8;
+    border: 1px solid #eabfd0;
+    border-left: 4px solid #c87991;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+}
+
+.custom-box h4 {
+    margin: 0 0 10px;
+    color: #93445f;
+}
+
+.custom-entry {
+    background: white;
+    border: 1px solid #f0dbe0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+.custom-entry p {
+    margin: 3px 0;
+}
+
+.no-custom {
+    color: #806d70;
+    font-size: 13.5px;
+    margin: 0;
+    font-style: italic;
+}
+
+/* Tracking History Timeline */
+.tracking-box {
+    background: #fffaf7;
+    border: 1px solid #ecd6dc;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+}
+
+.tracking-box h4 {
+    margin: 0 0 10px;
+    color: #93445f;
+}
+
+.timeline-item {
+    border-left: 3px solid #c87991;
+    padding: 9px 12px;
+    margin: 8px 0;
+    background: white;
+    border-radius: 6px;
+    font-size: 13.5px;
+}
+
+.timeline-item strong {
+    color: #93445f;
+}
+
+.timeline-item p {
+    margin: 4px 0;
+}
+
+.timeline-item small {
+    color: #8d7379;
+}
+
+.tracking-photo {
+    max-width: 220px;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    margin-top: 8px;
+    display: block;
+    border: 1px solid #edd4db;
+}
+
+/* Seller Action Controls */
+.actions-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 12px;
+}
+
+.action-panel {
+    background: #fff9fa;
+    border: 1px solid #edd4db;
+    border-radius: 12px;
+    padding: 14px;
+}
+
+.action-panel h4 {
+    margin: 0 0 10px;
+    color: #93445f;
+    font-size: 14.5px;
+}
+
+.action-panel label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: bold;
+    color: #7c4257;
+    margin-top: 6px;
+}
+
+.action-panel input,
+.action-panel select,
+.action-panel textarea {
+    width: 100%;
+    padding: 9px 10px;
+    margin: 5px 0 10px;
+    border: 1px solid #d9a8b7;
+    border-radius: 8px;
+    background: white;
+    color: #523b3f;
+    font-size: 13.5px;
+}
+
+.quick-complete-bar {
+    margin-top: 14px;
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.empty-state {
+    background: white;
+    border-radius: 16px;
+    padding: 40px 20px;
+    text-align: center;
+    color: #806d70;
+    box-shadow: 0 4px 14px #ead6da;
+}
+
+.orphan-section {
+    margin-top: 32px;
+    background: #fff5f8;
+    border: 1px dashed #d9a8b7;
+    border-radius: 14px;
+    padding: 16px 20px;
+}
+
+.orphan-section summary {
+    cursor: pointer;
+    color: #93445f;
+    font-weight: bold;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 900px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .actions-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 650px) {
+    body {
+        padding: 18px 4%;
+    }
+
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .category-tab {
+        min-width: 130px;
+        font-size: 13.5px;
+    }
+
+    .order-card {
+        padding: 16px;
+    }
 }
 </style>
 </head>
 
 <body>
 
-<header>
-    <div>
-        <h1>📦 Manage Orders</h1>
-        <p>Bloom & Glow Seller Dashboard</p>
-    </div>
+{% set category_icons = {'Flowers': '🌷', 'Candles': '🕯️', 'Bouquets': '💐', 'Other': '🎁'} %}
 
-    <a href="{{ url_for('seller_dashboard') }}" class="btn">
-        Back to Products
-    </a>
-</header>
+{# Reusable Order Card Macro #}
+{% macro render_order_card(order, current_category, current_view) %}
+    {% set is_completed = order.order_status == 'Completed' %}
+    {% set is_cancelled = order.order_status == 'Cancelled' %}
+    {% set current_idx = order_stages.index(order.order_status) if order.order_status in order_stages else -1 %}
 
-{% with messages = get_flashed_messages() %}
-    {% for message in messages %}
-        <div class="flash">{{ message }}</div>
-    {% endfor %}
-{% endwith %}
+    <article class="order-card">
+        <div class="order-header">
+            <div>
+                <h3>Order {{ order.order_number }}</h3>
+                <span class="order-date">Ordered on: {{ order.created_at }}</span>
+            </div>
 
+            <div class="badges">
+                {% if is_completed %}
+                    <span class="badge badge-completed">✓ Completed</span>
+                {% elif is_cancelled %}
+                    <span class="badge badge-cancelled">✕ Cancelled</span>
+                {% else %}
+                    <span class="badge badge-status">{{ order.order_status }}</span>
+                {% endif %}
 
-<!-- PENDING ORDERS -->
+                {% if order.categories|length > 1 %}
+                    {% for cat in order.categories %}
+                        {% if cat != current_category %}
+                        <span class="badge badge-category">Also in: {{ category_icons.get(cat, '📦') }} {{ cat }} Orders</span>
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+            </div>
+        </div>
 
-<section class="section">
+        <!-- Customer & Payment Information -->
+        <div class="info-grid">
+            <div class="info-box">
+                <h4>👤 Customer Details</h4>
+                <p><strong>Name:</strong> {{ order.customer_name }}</p>
+                <p><strong>Phone:</strong> {{ order.phone }}</p>
+                <p><strong>Address:</strong> {{ order.address }}, {{ order.city }}, {{ order.pincode }}</p>
+            </div>
 
-<h2>⏳ Pending Orders</h2>
+            <div class="info-box">
+                <h4>💳 Payment & Dispatch Summary</h4>
+                <p><strong>Payment Method:</strong> {{ order.payment_method }}</p>
+                <p><strong>Payment Status:</strong> {{ order.payment_status }}</p>
+                <p><strong>Current Status:</strong> {{ order.order_status }}</p>
+                {% if order.latest_courier or order.latest_tracking_number %}
+                <p>
+                    <strong>Dispatch:</strong>
+                    {{ order.latest_courier or 'Courier' }}
+                    {% if order.latest_tracking_number %}
+                        — Tracking #{{ order.latest_tracking_number }}
+                    {% endif %}
+                </p>
+                {% endif %}
+            </div>
+        </div>
 
-{% if pending_orders %}
+        <!-- 7-Stage Visual Progress Bar -->
+        {% if not is_cancelled %}
+        <div class="stage-stepper" aria-label="Order progress stages">
+            {% for stage in order_stages %}
+                {% set idx = loop.index0 %}
+                <span class="step-pill {% if idx < current_idx %}done{% elif idx == current_idx %}current{% endif %}">
+                    {% if idx < current_idx %}✓ {% endif %}{{ stage }}
+                </span>
+            {% endfor %}
+        </div>
+        {% endif %}
 
-    {% for order in pending_orders %}
+        <!-- Ordered Products -->
+        <h4>🛍️ Ordered Products</h4>
+        <div class="items-list">
+            {% for item in order["items"] %}
+            <div class="item-row">
+                {% if item.product_image %}
+                <a href="{{ url_for('static', filename=item.product_image) }}" target="_blank" title="View product image">
+                    <img src="{{ url_for('static', filename=item.product_image) }}" alt="{{ item.product_name }}">
+                </a>
+                {% else %}
+                <div class="item-placeholder">No Image</div>
+                {% endif %}
 
-    <div class="order-card">
+                <div class="item-details">
+                    <strong>
+                        {{ item.product_name }}
+                        <span class="item-cat-tag">{{ item.category }}</span>
+                    </strong>
+                    <p>Quantity: {{ item.quantity }} &nbsp;|&nbsp; Unit Price: ₹{{ "%.2f"|format(item.unit_price|float) }}</p>
+                    <p>Line Total: <strong>₹{{ "%.2f"|format(item.line_total|float) }}</strong></p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
 
-        <h3>Order {{ order.order_number }}</h3>
+        <div class="order-total-bar">
+            Total Order Amount: ₹{{ "%.2f"|format(order.total_amount|float) }}
+        </div>
 
-        <p><strong>Customer:</strong>
-            {{ order.customer_name }}
-        </p>
-
-        <p><strong>Phone:</strong>
-            {{ order.phone }}
-        </p>
-
-        <p><strong>Address:</strong>
-            {{ order.address }}, {{ order.city }},
-            {{ order.pincode }}
-        </p>
-
-        <p><strong>Total:</strong>
-            ₹{{ order.total_amount }}
-        </p>
-
-        <p><strong>Payment:</strong>
-            {{ order.payment_method }}
-            ({{ order.payment_status }})
-        </p>
-
-        <p><strong>Current Stage:</strong>
-            {{ order.latest_stage or order.order_status }}
-        </p>
-
-        <h4>Ordered Items</h4>
-
-        {% for item in items_by_order.get(order.id, []) %}
-
-            <p>
-                {{ item.product_name }}
-                × {{ item.quantity }}
-                — ₹{{ item.line_total }}
-            </p>
-
-            {% if item.product_image %}
-                <img
-                    src="{{ url_for('static', filename=item.product_image) }}"
-                    alt="Ordered product"
-                >
+        <!-- Customization Requests Embedded Inside This Order -->
+        <div class="custom-box">
+            <h4>🎨 Customization Requests ({{ order.customizations|length }})</h4>
+            {% if order.customizations %}
+                {% for custom in order.customizations %}
+                <div class="custom-entry">
+                    <p><strong>Product:</strong> {{ custom.product }}</p>
+                    <p><strong>Preferred Colours:</strong> {{ custom.colours }}</p>
+                    <p><strong>Additional Instructions:</strong> {{ custom.details or "No additional instructions provided." }}</p>
+                    <small style="color:#8d7379;">Submitted: {{ custom.created_at }}</small>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="no-custom">No customization requests for this order.</p>
             {% endif %}
+        </div>
 
+        <!-- Previous Tracking Updates Timeline -->
+        <div class="tracking-box">
+            <h4>📋 Order Tracking Updates ({{ order.tracking_updates|length }})</h4>
+            {% if order.tracking_updates %}
+                {% for update in order.tracking_updates %}
+                <div class="timeline-item">
+                    <strong>{{ update.status }}</strong>
+                    {% if update.note %}
+                        <p>{{ update.note }}</p>
+                    {% endif %}
+                    {% if update.photo_path %}
+                        <p><strong>📸 Finished Product Photo:</strong></p>
+                        <a href="{{ url_for('static', filename=update.photo_path) }}" target="_blank">
+                            <img class="tracking-photo"
+                                 src="{{ url_for('static', filename=update.photo_path) }}"
+                                 alt="Finished product photo for {{ order.order_number }}">
+                        </a>
+                    {% endif %}
+                    {% if update.courier_name %}
+                        <p><strong>Courier:</strong> {{ update.courier_name }}</p>
+                    {% endif %}
+                    {% if update.tracking_number %}
+                        <p><strong>Tracking Number:</strong> {{ update.tracking_number }}</p>
+                    {% endif %}
+                    <small>{{ update.created_at }}</small>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p style="margin:0;color:#806d70;font-size:13.5px;">No tracking updates added yet. Order is currently at <strong>{{ order.order_status }}</strong>.</p>
+            {% endif %}
+        </div>
+
+        <!-- Seller Management Controls -->
+        {% if not is_completed %}
+        <div class="actions-grid">
+            <!-- Update Stage -->
+            <div class="action-panel">
+                <h4>🔄 Update Order Progress</h4>
+                <form action="{{ url_for('update_order_stage', order_id=order.id) }}" method="POST">
+                    <input type="hidden" name="category" value="{{ current_category }}">
+                    <input type="hidden" name="view" value="{{ current_view }}">
+
+                    <label>Order Stage</label>
+                    <select name="status" required>
+                        <option value="">Select stage</option>
+                        {% for stage in order_stages %}
+                            <option value="{{ stage }}" {% if stage == order.order_status %}selected{% endif %}>{{ stage }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <label>Note (optional)</label>
+                    <textarea name="note" rows="2" placeholder="Add an update note for the customer..."></textarea>
+
+                    <button class="btn" type="submit" style="width:100%;">Update Progress</button>
+                </form>
+            </div>
+
+            <!-- Upload Photo (Photo Sent) -->
+            <div class="action-panel">
+                <h4>📸 Photo Sent Stage</h4>
+                <form action="{{ url_for('upload_order_photo', order_id=order.id) }}" method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="category" value="{{ current_category }}">
+                    <input type="hidden" name="view" value="{{ current_view }}">
+
+                    <label>Finished Product Photo</label>
+                    <input type="file" name="photo" accept=".png,.jpg,.jpeg,.webp" required>
+
+                    <label>Note (optional)</label>
+                    <textarea name="note" rows="2" placeholder="e.g., Ready for packing!"></textarea>
+
+                    <button class="btn" type="submit" style="width:100%;">Upload & Share Photo</button>
+                </form>
+            </div>
+
+            <!-- Dispatch Details (Sent) -->
+            <div class="action-panel">
+                <h4>🚚 Sent / Dispatch Stage</h4>
+                <form action="{{ url_for('update_dispatch', order_id=order.id) }}" method="POST">
+                    <input type="hidden" name="category" value="{{ current_category }}">
+                    <input type="hidden" name="view" value="{{ current_view }}">
+
+                    <label>Courier Name</label>
+                    <input type="text" name="courier_name" value="{{ order.latest_courier or '' }}" placeholder="e.g., India Post, BlueDart">
+
+                    <label>Tracking Number</label>
+                    <input type="text" name="tracking_number" value="{{ order.latest_tracking_number or '' }}" placeholder="Enter tracking number">
+
+                    <button class="btn" type="submit" style="width:100%;">Save Dispatch Details</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="quick-complete-bar">
+            <form action="{{ url_for('update_order_stage', order_id=order.id) }}" method="POST"
+                  onsubmit="return confirm('Mark order {{ order.order_number }} as Completed?');">
+                <input type="hidden" name="category" value="{{ current_category }}">
+                <input type="hidden" name="view" value="{{ current_view }}">
+                <input type="hidden" name="status" value="Completed">
+                <input type="hidden" name="note" value="Order marked as completed by seller.">
+                <button class="btn btn-complete" type="submit">✓ Mark as Completed</button>
+            </form>
+        </div>
+        {% else %}
+        <details>
+            <summary style="cursor:pointer;color:#93445f;font-size:13.5px;font-weight:bold;">
+                Need to add another tracking update or photo?
+            </summary>
+            <div class="actions-grid" style="margin-top:12px;">
+                <div class="action-panel">
+                    <h4>Update Stage / Note</h4>
+                    <form action="{{ url_for('update_order_stage', order_id=order.id) }}" method="POST">
+                        <input type="hidden" name="category" value="{{ current_category }}">
+                        <input type="hidden" name="view" value="{{ current_view }}">
+                        <select name="status" required>
+                            {% for stage in order_stages %}
+                                <option value="{{ stage }}" {% if stage == order.order_status %}selected{% endif %}>{{ stage }}</option>
+                            {% endfor %}
+                        </select>
+                        <textarea name="note" rows="2" placeholder="Optional note..."></textarea>
+                        <button class="btn" type="submit" style="width:100%;">Save Update</button>
+                    </form>
+                </div>
+                <div class="action-panel">
+                    <h4>📸 Upload Photo</h4>
+                    <form action="{{ url_for('upload_order_photo', order_id=order.id) }}" method="POST" enctype="multipart/form-data">
+                        <input type="hidden" name="category" value="{{ current_category }}">
+                        <input type="hidden" name="view" value="{{ current_view }}">
+                        <input type="file" name="photo" accept=".png,.jpg,.jpeg,.webp" required>
+                        <button class="btn" type="submit" style="width:100%;">Upload Photo</button>
+                    </form>
+                </div>
+                <div class="action-panel">
+                    <h4>🚚 Dispatch Details</h4>
+                    <form action="{{ url_for('update_dispatch', order_id=order.id) }}" method="POST">
+                        <input type="hidden" name="category" value="{{ current_category }}">
+                        <input type="hidden" name="view" value="{{ current_view }}">
+                        <input type="text" name="courier_name" value="{{ order.latest_courier or '' }}" placeholder="Courier name">
+                        <input type="text" name="tracking_number" value="{{ order.latest_tracking_number or '' }}" placeholder="Tracking number">
+                        <button class="btn" type="submit" style="width:100%;">Save Dispatch</button>
+                    </form>
+                </div>
+            </div>
+        </details>
+        {% endif %}
+    </article>
+{% endmacro %}
+
+<div class="container">
+
+    <header>
+        <div>
+            <h1>📦 Manage Orders</h1>
+            <p>Bloom & Glow Seller Dashboard — Organized by Product Categories</p>
+        </div>
+
+        <div class="header-actions">
+            <a href="{{ url_for('seller_dashboard') }}" class="btn">
+                ← Back to Products
+            </a>
+            <a href="{{ url_for('home') }}" class="btn btn-secondary">
+                Main Website
+            </a>
+        </div>
+    </header>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <div class="flash">{{ message }}</div>
         {% endfor %}
+    {% endwith %}
 
-        <hr>
-
-        <h4>Update Order Progress</h4>
-
-        <form
-            action="{{ url_for('update_order_stage', order_id=order.id) }}"
-            method="POST"
-        >
-
-            <label>Order Stage</label>
-
-            <select name="status" required>
-                <option value="">Select stage</option>
-
-                <option>Items Created</option>
-                <option>Customized</option>
-                <option>Packed</option>
-                <option>Completed</option>
-            </select>
-
-            <textarea
-                name="note"
-                placeholder="Additional notes (optional)"
-            ></textarea>
-
-            <button class="btn" type="submit">
-                Update Progress
-            </button>
-
-        </form>
-
-        <hr>
-
-        <h4>📸 Upload Finished Product Photo</h4>
-
-        <form
-            action="{{ url_for('upload_order_photo', order_id=order.id) }}"
-            method="POST"
-            enctype="multipart/form-data"
-        >
-
-            <input
-                type="file"
-                name="photo"
-                accept=".png,.jpg,.jpeg,.webp"
-                required
-            >
-
-            <button class="btn" type="submit">
-                Upload & Share Photo
-            </button>
-
-        </form>
-
-        <hr>
-
-        <h4>🚚 Dispatch Information</h4>
-
-        <form
-            action="{{ url_for('update_dispatch', order_id=order.id) }}"
-            method="POST"
-        >
-
-            <input
-                type="text"
-                name="courier_name"
-                placeholder="Courier name"
-            >
-
-            <input
-                type="text"
-                name="tracking_number"
-                placeholder="Tracking number"
-            >
-
-            <button class="btn" type="submit">
-                Save Dispatch Details
-            </button>
-
-        </form>
-
-        <small>Order placed: {{ order.created_at }}</small>
-
+    <!-- Overall Summary Cards -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h2>{{ pending_orders|length }}</h2>
+            <p>Pending Orders (All)</p>
+        </div>
+        <div class="stat-card">
+            <h2>{{ completed_orders|length }}</h2>
+            <p>Completed Orders (All)</p>
+        </div>
+        <div class="stat-card">
+            <h2>{{ category_counts.get('Flowers', {}).get('total', 0) }} / {{ category_counts.get('Candles', {}).get('total', 0) }} / {{ category_counts.get('Bouquets', {}).get('total', 0) }}</h2>
+            <p>🌷 Flowers / 🕯️ Candles / 💐 Bouquets</p>
+        </div>
+        <div class="stat-card">
+            <h2>{{ (pending_orders|length) + (completed_orders|length) }}</h2>
+            <p>Total Unique Orders</p>
+        </div>
     </div>
 
-    {% endfor %}
+    <!-- Pending / Completed View Toggle -->
+    <div class="view-toggle" role="tablist" aria-label="Order status filter">
+        <button type="button"
+                class="view-btn {% if active_view == 'pending' %}active{% endif %}"
+                data-view="pending">
+            ⏳ Pending Orders ({{ pending_orders|length }})
+        </button>
+        <button type="button"
+                class="view-btn {% if active_view == 'completed' %}active{% endif %}"
+                data-view="completed">
+            ✅ Completed Orders ({{ completed_orders|length }})
+        </button>
+    </div>
 
-{% else %}
-
-    <p>No pending orders.</p>
-
-{% endif %}
-
-</section>
-
-
-<!-- COMPLETED ORDERS -->
-
-<section class="section">
-
-<h2>✅ Completed Orders</h2>
-
-{% if completed_orders %}
-
-    {% for order in completed_orders %}
-
-    <div class="order-card">
-
-        <h3>{{ order.order_number }}</h3>
-
-        <p>Customer: {{ order.customer_name }}</p>
-
-        <p>Phone: {{ order.phone }}</p>
-
-        <p>Total: ₹{{ order.total_amount }}</p>
-
-        <p>Payment: {{ order.payment_method }}</p>
-
-        <p>Status: {{ order.order_status }}</p>
-
-        <h4>Ordered Items</h4>
-
-        {% for item in items_by_order.get(order.id, []) %}
-
-            <p>
-                {{ item.product_name }}
-                × {{ item.quantity }}
-            </p>
-
+    <!-- Category Tabs -->
+    <div class="category-tabs" role="tablist" aria-label="Order category tabs">
+        {% for cat in category_tabs %}
+        <button type="button"
+                class="category-tab {% if active_category == cat %}active{% endif %}"
+                data-category="{{ cat }}">
+            {{ category_icons.get(cat, '📦') }} {{ cat }} Orders
+            <span class="tab-count"
+                  data-pending-count="{{ category_counts[cat]['pending'] }}"
+                  data-completed-count="{{ category_counts[cat]['completed'] }}">
+                {% if active_view == 'completed' %}
+                    {{ category_counts[cat]['completed'] }}
+                {% else %}
+                    {{ category_counts[cat]['pending'] }}
+                {% endif %}
+            </span>
+        </button>
         {% endfor %}
-
     </div>
 
+    <!-- Order Lists per View + Category -->
+    {% for view_name, view_label, by_cat in [
+        ('pending', 'Pending', pending_by_category),
+        ('completed', 'Completed', completed_by_category)
+    ] %}
+        {% for cat in category_tabs %}
+            {% set cat_orders = by_cat.get(cat, []) %}
+            <section class="orders-panel"
+                     data-view-panel="{{ view_name }}"
+                     data-category-panel="{{ cat }}"
+                     {% if not (active_view == view_name and active_category == cat) %}hidden{% endif %}>
+
+                <h2 style="margin-top:0;color:#93445f;">
+                    {{ category_icons.get(cat, '📦') }} {{ cat }} — {{ view_label }} Orders ({{ cat_orders|length }})
+                </h2>
+
+                {% if cat_orders %}
+                    {% for order in cat_orders %}
+                        {{ render_order_card(order, cat, view_name) }}
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <h3>No {{ view_label|lower }} orders in {{ cat }} yet</h3>
+                        <p>Orders containing {{ cat|lower }} products will appear here automatically.</p>
+                    </div>
+                {% endif %}
+
+            </section>
+        {% endfor %}
     {% endfor %}
 
-{% else %}
-
-    <p>No completed orders yet.</p>
-
-{% endif %}
-
-</section>
-
-
-<!-- CUSTOMIZATION REQUESTS -->
-
-<section class="section">
-
-<h2>🎨 Custom Colour Requests</h2>
-
-{% if customization_requests %}
-
-    {% for custom in customization_requests %}
-
-    <div class="order-card">
-
-        <p><strong>Order Number:</strong>
-            {{ custom.order_id }}
+    {# Preserve visibility of any legacy customization request whose order_number doesn't match an existing order #}
+    {% if orphan_customizations %}
+    <details class="orphan-section">
+        <summary>Legacy Customization Requests Without a Matching Order ({{ orphan_customizations|length }})</summary>
+        <p style="font-size:13px;color:#806d70;">
+            These historical requests could not be matched to an existing order number and are preserved here so no data is lost.
         </p>
+        {% for custom in orphan_customizations %}
+        <div class="custom-entry">
+            <p><strong>Order Number:</strong> {{ custom.order_id }}</p>
+            <p><strong>Product:</strong> {{ custom.product }}</p>
+            <p><strong>Preferred Colours:</strong> {{ custom.colours }}</p>
+            <p><strong>Additional Instructions:</strong> {{ custom.details or "No additional instructions provided." }}</p>
+            <small style="color:#8d7379;">{{ custom.created_at }}</small>
+        </div>
+        {% endfor %}
+    </details>
+    {% endif %}
 
-        <p><strong>Product:</strong>
-            {{ custom.product }}
-        </p>
+</div>
 
-        <p><strong>Requested Colours:</strong>
-            {{ custom.colours }}
-        </p>
+<script>
+let currentView = {{ active_view|tojson }};
+let currentCategory = {{ active_category|tojson }};
 
-        <p><strong>Details:</strong>
-            {{ custom.details or "No additional details" }}
-        </p>
+const viewButtons = document.querySelectorAll(".view-btn");
+const categoryButtons = document.querySelectorAll(".category-tab");
+const panels = document.querySelectorAll(".orders-panel");
 
-        <small>{{ custom.created_at }}</small>
+function updateOrderView() {
+    viewButtons.forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.view === currentView);
+    });
 
-    </div>
+    categoryButtons.forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.category === currentCategory);
+        const countEl = btn.querySelector(".tab-count");
+        if (countEl) {
+            countEl.textContent = currentView === "completed"
+                ? countEl.dataset.completedCount
+                : countEl.dataset.pendingCount;
+        }
+    });
 
-    {% endfor %}
+    panels.forEach(panel => {
+        const matches =
+            panel.dataset.viewPanel === currentView &&
+            panel.dataset.categoryPanel === currentCategory;
+        panel.hidden = !matches;
+    });
 
-{% else %}
+    const url = new URL(window.location.href);
+    url.searchParams.set("view", currentView);
+    url.searchParams.set("category", currentCategory);
+    window.history.replaceState({}, "", url.toString());
+}
 
-    <p>No customization requests.</p>
+viewButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+        currentView = btn.dataset.view;
+        updateOrderView();
+    });
+});
 
-{% endif %}
-
-</section>
+categoryButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+        currentCategory = btn.dataset.category;
+        updateOrderView();
+    });
+});
+</script>
 
 </body>
 </html>
