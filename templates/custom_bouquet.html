@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request a Custom Bouquet | Bloom & Glow</title>
+    <style>
+        body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: #fff9fb; color: #3a2b32; }
+        .header { background: #fff; border-bottom: 1px solid #f0dbe3; padding: 16px 28px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .brand { font-size: 22px; font-weight: 700; color: #a34f6b; text-decoration: none; }
+        .nav-links a { margin-left: 16px; text-decoration: none; color: #5c4550; font-weight: 600; font-size: 14px; }
+        .container { max-width: 720px; margin: 32px auto; padding: 0 20px; }
+        .card { background: #fff; border: 1px solid #f0dbe3; border-radius: 18px; padding: 28px; box-shadow: 0 10px 28px rgba(163, 79, 107, 0.08); }
+        h1 { margin-top: 0; color: #a34f6b; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+        .field { margin-bottom: 16px; }
+        label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 14px; }
+        input, textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #dfb8c6; border-radius: 10px; font-family: inherit; font-size: 14px; }
+        textarea { min-height: 90px; resize: vertical; }
+        .btn-primary { background: #a34f6b; color: #fff; border: none; padding: 12px 24px; border-radius: 999px; font-size: 15px; font-weight: 600; cursor: pointer; }
+        .flash { background: #fff1f4; border: 1px solid #e6a8b9; color: #8c2d4a; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <a href="{{ url_for('home') }}" class="brand">🌸 Bloom & Glow</a>
+        <nav class="nav-links">
+            <a href="{{ url_for('bouquets') }}">Back to Bouquets</a>
+            <a href="{{ url_for('track_custom_bouquet') }}">Track Request</a>
+        </nav>
+    </header>
+    <main class="container">
+        <div class="card">
+            <h1>💐 Request a Custom Bouquet</h1>
+            <p style="color:#6d4c59;">Upload one or more reference photos and tell us your vision. Our florists will review it and send you a quotation!</p>
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    {% for msg in messages %}<div class="flash">{{ msg }}</div>{% endfor %}
+                {% endif %}
+            {% endwith %}
+            <form method="POST" enctype="multipart/form-data">
+                <div class="grid">
+                    <div class="field">
+                        <label>Customer Name *</label>
+                        <input type="text" name="customer_name" required value="{{ session.get('name', '') }}">
+                    </div>
+                    <div class="field">
+                        <label>Email Address *</label>
+                        <input type="email" name="email" required>
+                    </div>
+                    <div class="field">
+                        <label>Phone Number *</label>
+                        <input type="text" name="phone" required>
+                    </div>
+                    <div class="field">
+                        <label>Product Category *</label>
+                        <select name="product_category" required style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #dfb8c6;border-radius:10px;font-family:inherit;font-size:14px;background:#fff;">
+                            <option value="Bouquets" {% if default_category == 'Bouquets' %}selected{% endif %}>Bouquets</option>
+                            <option value="Flowers" {% if default_category == 'Flowers' %}selected{% endif %}>Flowers</option>
+                            <option value="Candles" {% if default_category == 'Candles' %}selected{% endif %}>Candles</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Quantity *</label>
+                        <input type="number" min="1" name="quantity" value="1" required>
+                    </div>
+                    <div class="field">
+                        <label>Approximate Budget (₹)</label>
+                        <input type="number" step="0.01" min="0" name="budget" placeholder="e.g. 850">
+                    </div>
+                    <div class="field">
+                        <label>Preferred Flowers</label>
+                        <input type="text" name="preferred_flowers" placeholder="e.g. Roses, Sunflowers, Lilies">
+                    </div>
+                    <div class="field">
+                        <label>Preferred Colours</label>
+                        <input type="text" name="preferred_colours" placeholder="e.g. Pastel Pink, Cream, Gold">
+                    </div>
+                    <div class="field">
+                        <label>Required Delivery Date</label>
+                        <input type="date" name="delivery_date">
+                    </div>
+                    <div class="field">
+                        <label>Reference Bouquet Photo(s) * (JPG, PNG, WEBP, max 5MB each)</label>
+                        <input type="file" name="reference_photos" accept=".jpg,.jpeg,.png,.webp" multiple required>
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Description of Required Bouquet *</label>
+                    <textarea name="description" required placeholder="Describe the style, size, wrapping, and occasion..."></textarea>
+                </div>
+                <div class="field">
+                    <label>Additional Instructions</label>
+                    <textarea name="additional_instructions" placeholder="Any ribbon note, card message, or delivery timing..."></textarea>
+                </div>
+                <button type="submit" class="btn-primary">Submit Custom Bouquet Request</button>
+            </form>
+        </div>
+    </main>
+</body>
+</html>

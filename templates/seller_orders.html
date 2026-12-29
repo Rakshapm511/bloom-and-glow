@@ -603,7 +603,7 @@ a, button {
 </style>
 </head>
 
-<body>
+<body data-active-view="{{ active_view }}" data-active-category="{{ active_category }}">
 
 {% set category_icons = {'Flowers': '🌷', 'Candles': '🕯️', 'Bouquets': '💐', 'Other': '🎁'} %}
 
@@ -677,28 +677,36 @@ a, button {
         </div>
         {% endif %}
 
-        <!-- Ordered Products -->
+        <!-- Ordered Products (Grouped by Category) -->
         <h4>🛍️ Ordered Products</h4>
         <div class="items-list">
-            {% for item in order["items"] %}
-            <div class="item-row">
-                {% if item.product_image %}
-                <a href="{{ url_for('static', filename=item.product_image) }}" target="_blank" title="View product image">
-                    <img src="{{ url_for('static', filename=item.product_image) }}" alt="{{ item.product_name }}">
-                </a>
-                {% else %}
-                <div class="item-placeholder">No Image</div>
-                {% endif %}
+            {% for cat_name in ['Flowers', 'Candles', 'Bouquets', 'Other'] %}
+                {% set cat_items = order["items"]|selectattr("category", "equalto", cat_name)|list %}
+                {% if cat_items %}
+                    <div style="margin-top:8px;margin-bottom:4px;font-weight:bold;color:#93445f;font-size:14px;">
+                        {{ category_icons.get(cat_name, '📦') }} {{ cat_name }}:
+                    </div>
+                    {% for item in cat_items %}
+                    <div class="item-row">
+                        {% if item.product_image %}
+                        <a href="{{ url_for('static', filename=item.product_image) }}" target="_blank" title="View product image">
+                            <img src="{{ url_for('static', filename=item.product_image) }}" alt="{{ item.product_name }}">
+                        </a>
+                        {% else %}
+                        <div class="item-placeholder">No Image</div>
+                        {% endif %}
 
-                <div class="item-details">
-                    <strong>
-                        {{ item.product_name }}
-                        <span class="item-cat-tag">{{ item.category }}</span>
-                    </strong>
-                    <p>Quantity: {{ item.quantity }} &nbsp;|&nbsp; Unit Price: ₹{{ "%.2f"|format(item.unit_price|float) }}</p>
-                    <p>Line Total: <strong>₹{{ "%.2f"|format(item.line_total|float) }}</strong></p>
-                </div>
-            </div>
+                        <div class="item-details">
+                            <strong>
+                                {{ item.product_name }}
+                                <span class="item-cat-tag">{{ item.category }}</span>
+                            </strong>
+                            <p>Quantity: {{ item.quantity }} &nbsp;|&nbsp; Unit Price: ₹{{ "%.2f"|format(item.unit_price|float) }}</p>
+                            <p>Line Total: <strong>₹{{ "%.2f"|format(item.line_total|float) }}</strong></p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% endif %}
             {% endfor %}
         </div>
 
@@ -1001,8 +1009,8 @@ a, button {
 </div>
 
 <script>
-let currentView = {{ active_view|tojson }};
-let currentCategory = {{ active_category|tojson }};
+let currentView = document.body.dataset.activeView || "pending";
+let currentCategory = document.body.dataset.activeCategory || "Flowers";
 
 const viewButtons = document.querySelectorAll(".view-btn");
 const categoryButtons = document.querySelectorAll(".category-tab");

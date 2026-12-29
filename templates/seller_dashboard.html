@@ -547,18 +547,13 @@ label {
                 Disable
             </button>
             {% else %}
-            <button type="button"
-                    class="btn-enable availability-trigger"
-                    data-mode="toggle"
-                    data-action-url="{{ url_for('toggle_product', product_id=product.id) }}"
-                    data-product-name="{{ product.name }}"
-                    data-current-status="Disabled"
-                    data-new-status="Enabled"
-                    data-target-status="1"
-                    data-current-reason=""
-                    data-tab="{{ tab_name }}">
-                Enable
-            </button>
+            <form method="POST" action="{{ url_for('toggle_product', product_id=product.id) }}" style="display:inline;">
+                <input type="hidden" name="target_status" value="1">
+                <input type="hidden" name="tab" value="{{ tab_name }}">
+                <button type="submit" class="btn-enable">
+                    Enable
+                </button>
+            </form>
             {% endif %}
 
             <button type="button"
@@ -663,6 +658,10 @@ label {
                 📦 Manage Orders
             </a>
 
+            <a class="btn secondary" href="{{ url_for('seller_custom_bouquets') }}">
+                💐 Custom Bouquet Requests
+            </a>
+
             <a class="btn secondary" href="{{ url_for('seller_requests') }}">
                 Seller Requests
             </a>
@@ -672,6 +671,141 @@ label {
             </a>
         </div>
     </header>
+
+    <section style="max-width:1200px;margin:24px auto;padding:0 20px;">
+        <div style="background:#fff;border:1px solid #f0dbe3;border-radius:16px;padding:22px;margin-bottom:24px;">
+            <h2 style="margin-top:0;color:#a34f6b;">Category Availability Control</h2>
+            <p style="color:#6d4c59;font-size:14px;margin-top:-6px;">Enable or disable an entire product category. Disabled categories remain visible to customers but cannot be ordered.</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;">
+                {% for card in category_cards %}
+                <div style="border:1px solid #eed6df;border-radius:14px;padding:16px;background:#fffafd;">
+                    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+                        <img src="{{ url_for('static', filename=card.image) }}" alt="{{ card.category }}" style="width:56px;height:56px;object-fit:cover;border-radius:10px;">
+                        <div>
+                            <h3 style="margin:0;">{{ card.category }}</h3>
+                            <span class="status {{ 'active-status' if card.is_available else 'inactive-status' }}" style="margin-top:4px;">
+                                {{ 'Available' if card.is_available else 'Disabled' }}
+                            </span>
+                        </div>
+                    </div>
+                    {% if not card.is_available and card.reason %}
+                        <p style="font-size:13px;color:#8c2d4a;background:#fff1f4;padding:8px 10px;border-radius:8px;margin:8px 0;">
+                            <strong>Reason:</strong> {{ card.reason }}
+                        </p>
+                    {% endif %}
+                    <button type="button"
+                            class="btn {{ 'secondary' if card.is_available else '' }}"
+                            style="width:100%;margin-top:8px;"
+                            data-category="{{ card.category }}"
+                            data-enable="{{ 'false' if card.is_available else 'true' }}"
+                            onclick="handleCategoryToggle(this.dataset.category, this.dataset.enable === 'true')">
+                        {{ 'Disable Category' if card.is_available else 'Enable Category' }}
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div style="background:#fff;border:1px solid #f0dbe3;border-radius:16px;padding:22px;margin-bottom:24px;">
+            <h2 style="margin-top:0;color:#a34f6b;">Website Promotion QR Code</h2>
+            {% if public_website_url %}
+                <p style="color:#6d4c59;font-size:14px;">Scan with any Android or iPhone camera to open <strong>{{ public_website_url }}</strong>.</p>
+                <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
+                    <img src="{{ url_for('seller_qr_code') }}" alt="Bloom & Glow QR Code" style="width:200px;border:1px solid #eed6df;border-radius:12px;">
+                    <div>
+                        <a class="btn" href="{{ url_for('seller_qr_code', download=1) }}">⬇ Download QR Code (PNG)</a>
+                        <p style="font-size:13px;color:#8b6b77;margin-top:10px;">Print-ready PNG with Bloom & Glow branding for visiting cards, packaging, and posters.</p>
+                    </div>
+                </div>
+            {% else %}
+                <div style="background:#fff8eb;border:1px solid #f3d19e;color:#8a5300;padding:14px 16px;border-radius:10px;">
+                    <strong>Production website URL is not configured.</strong>
+                    Please set <code>PUBLIC_WEBSITE_URL</code> (for example, <code>https://bloomandglow.com</code>) in your <code>.env</code> file to generate a scannable QR code. Localhost/127.0.0.1 URLs are not allowed.
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <div id="catReasonModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:9999;align-items:center;justify-content:center;">
+        <div style="background:#fff;padding:24px;border-radius:16px;max-width:420px;width:90%;box-shadow:0 12px 30px rgba(0,0,0,0.2);">
+            <h3 style="margin-top:0;color:#a34f6b;">Disable <span id="catModalName"></span> Category</h3>
+            <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Select or enter reason:</label>
+            <select id="catReasonPreset" style="width:100%;padding:8px;margin-bottom:10px;border-radius:8px;border:1px solid #dfb8c6;" onchange="handlePresetChange(this.value)">
+                <option value="">-- Choose a reason --</option>
+                <option value="Temporarily unavailable.">Temporarily unavailable.</option>
+                <option value="Out of stock.">Out of stock.</option>
+                <option value="Seasonal availability.">Seasonal availability.</option>
+                <option value="Maintenance.">Maintenance.</option>
+                <option value="Other">Other</option>
+            </select>
+            <textarea id="catReasonInput" rows="3" placeholder="Enter reason for disabling..." style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #dfb8c6;"></textarea>
+            <div id="catReasonError" style="display:none;color:#a01010;background:#ffe8e8;border:1px solid #f3c1c1;padding:8px 10px;border-radius:8px;font-size:13px;margin-top:8px;"></div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;">
+                <button type="button" class="btn secondary" onclick="document.getElementById('catReasonModal').style.display='none'">Cancel</button>
+                <button type="button" class="btn" onclick="submitCategoryDisable()">Confirm Disable</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let pendingDisableCategory = null;
+        function handlePresetChange(val) {
+            const input = document.getElementById("catReasonInput");
+            if (val && val !== "Other") {
+                input.value = val;
+            } else if (val === "Other") {
+                input.value = "";
+                input.focus();
+            }
+        }
+        function handleCategoryToggle(category, enable) {
+            if (enable) {
+                fetch("{{ url_for('toggle_category') }}", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({category: category, is_available: true})
+                }).then(r => r.json()).then(d => {
+                    if (d.success) {
+                        location.reload();
+                    } else {
+                        alert(d.message || "Failed to enable category.");
+                    }
+                }).catch(err => alert("Network error: " + err));
+            } else {
+                pendingDisableCategory = category;
+                document.getElementById("catModalName").innerText = category;
+                document.getElementById("catReasonPreset").value = "";
+                document.getElementById("catReasonInput").value = "";
+                document.getElementById("catReasonError").style.display = "none";
+                document.getElementById("catReasonModal").style.display = "flex";
+            }
+        }
+        function submitCategoryDisable() {
+            const reason = document.getElementById("catReasonInput").value.trim();
+            const errEl = document.getElementById("catReasonError");
+            if (!reason || reason.length < 5) {
+                errEl.textContent = "Please provide a clear reason (at least 5 characters) before disabling.";
+                errEl.style.display = "block";
+                return;
+            }
+            fetch("{{ url_for('toggle_category') }}", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({category: pendingDisableCategory, is_available: false, reason: reason})
+            }).then(r => r.json()).then(d => {
+                if (d.success) {
+                    document.getElementById("catReasonModal").style.display = "none";
+                    location.reload();
+                } else {
+                    errEl.textContent = d.message || "Failed to disable category.";
+                    errEl.style.display = "block";
+                }
+            }).catch(err => {
+                errEl.textContent = "Network error: " + err;
+                errEl.style.display = "block";
+            });
+        }
+    </script>
 
 
     <!-- FLASH MESSAGES -->

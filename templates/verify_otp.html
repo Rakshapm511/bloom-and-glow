@@ -1,39 +1,43 @@
-<div class="container">
-
-    <h1>🌸 Bloom & Glow</h1>
-
-    <h2>Enter OTP</h2>
-
-    <p>
-        We sent a 6-digit OTP to your email.
-        Enter it below to continue.
-    </p>
-
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <div class="message">{{ message }}</div>
-        {% endfor %}
-    {% endwith %}
-
-    <form method="POST">
-
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-
-        <input
-            type="text"
-            name="otp"
-            placeholder="Enter 6-digit OTP"
-            inputmode="numeric"
-            pattern="[0-9]{6}"
-            maxlength="6"
-            autocomplete="one-time-code"
-            required
-        >
-
-        <button type="submit">Verify OTP ✅</button>
-
-    </form>
-
-    <a href="{{ url_for('forgot_password') }}">← Send a new OTP</a>
-
-</div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify OTP & Reset Password | Bloom & Glow</title>
+    <style>
+        body { margin: 0; font-family: Georgia, serif; background: #fffaf7; color: #684c4c; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .card { background: #fff; border: 1px solid #efd6dd; border-radius: 18px; padding: 30px; max-width: 440px; width: 100%; box-shadow: 0 8px 24px rgba(183, 93, 120, 0.12); }
+        h2 { color: #b75d78; margin-top: 0; text-align: center; }
+        label { display: block; font-weight: bold; margin-top: 12px; font-size: 14px; color: #7c4257; }
+        input { width: 100%; box-sizing: border-box; padding: 10px 12px; margin-top: 6px; border: 1px solid #d9a8b7; border-radius: 8px; font-size: 14px; }
+        .btn { width: 100%; margin-top: 18px; padding: 12px; border: none; border-radius: 25px; background: #bd6c85; color: #fff; font-size: 15px; font-weight: bold; cursor: pointer; }
+        .flash { background: #fce9ef; border: 1px solid #ecc6d1; color: #93445f; padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 13.5px; }
+        .links { text-align: center; margin-top: 16px; font-size: 13.5px; }
+        .links a { color: #93445f; text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Verify OTP & Reset Password</h2>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for m in messages %}<div class="flash">{{ m }}</div>{% endfor %}
+            {% endif %}
+        {% endwith %}
+        <form method="POST">
+            <label>Registered Email</label>
+            <input type="email" name="email" required value="{{ email or '' }}" placeholder="Enter your email">
+            <label>6-Digit OTP</label>
+            <input type="text" name="otp" required maxlength="6" placeholder="Enter 6-digit OTP">
+            <label>New Password</label>
+            <input type="password" name="new_password" required minlength="6" placeholder="At least 6 characters">
+            <label>Confirm New Password</label>
+            <input type="password" name="confirm_password" required minlength="6" placeholder="Re-enter new password">
+            <button type="submit" class="btn">Verify OTP & Update Password</button>
+        </form>
+        <div class="links">
+            <a href="{{ url_for('forgot_password') }}">Request a new OTP</a> · <a href="{{ url_for('login') }}">Back to Login</a>
+        </div>
+    </div>
+</body>
+</html>

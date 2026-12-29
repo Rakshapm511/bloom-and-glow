@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Custom Bouquet | Bloom & Glow</title>
+    <style>
+        body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: #fff9fb; color: #3a2b32; }
+        .header { background: #fff; border-bottom: 1px solid #f0dbe3; padding: 16px 28px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .brand { font-size: 22px; font-weight: 700; color: #a34f6b; text-decoration: none; }
+        .nav-links a { margin-left: 16px; text-decoration: none; color: #5c4550; font-weight: 600; font-size: 14px; }
+        .container { max-width: 900px; margin: 32px auto; padding: 0 20px; }
+        .card { background: #fff; border: 1px solid #f0dbe3; border-radius: 16px; padding: 22px; margin-bottom: 20px; box-shadow: 0 8px 22px rgba(163, 79, 107, 0.06); }
+        .search-bar { display: flex; gap: 10px; margin-bottom: 24px; }
+        .search-bar input { flex: 1; padding: 10px 14px; border: 1px solid #dfb8c6; border-radius: 10px; font-size: 14px; }
+        .btn { background: #a34f6b; color: #fff; border: none; padding: 10px 20px; border-radius: 999px; font-weight: 600; cursor: pointer; text-decoration: none; }
+        .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #fce9ee; color: #a34f6b; }
+        .thumbs { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+        .thumbs img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; border: 1px solid #eed6df; }
+        .flash { background: #edf9f0; border: 1px solid #b5dfc0; color: #1f6b36; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <a href="{{ url_for('home') }}" class="brand">🌸 Bloom & Glow</a>
+        <nav class="nav-links">
+            <a href="{{ url_for('bouquets') }}">Bouquets</a>
+            <a href="{{ url_for('custom_bouquet') }}">+ New Custom Request</a>
+            <a href="{{ url_for('home') }}">Home</a>
+        </nav>
+    </header>
+    <main class="container">
+        <h1 style="color:#a34f6b;">💐 Track Custom Bouquet Requests</h1>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for msg in messages %}<div class="flash">{{ msg }}</div>{% endfor %}
+            {% endif %}
+        {% endwith %}
+        <form class="search-bar" method="GET">
+            <input type="text" name="code" placeholder="Enter Request ID (e.g. CBQ-20261229-AB12)" value="{{ search_code or '' }}">
+            <button type="submit" class="btn">Track</button>
+        </form>
+        {% for req in requests_list %}
+        <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <h2 style="margin:0;">{{ req.request_code }}</h2>
+                <span class="badge">{{ req.status }}</span>
+            </div>
+            <p><strong>Description:</strong> {{ req.description }}</p>
+            <p><strong>Flowers:</strong> {{ req.preferred_flowers or 'Any' }} | <strong>Colours:</strong> {{ req.preferred_colours or 'Any' }} | <strong>Budget:</strong> {{ '₹' ~ req.budget if req.budget else 'Not specified' }}</p>
+            {% if req.quoted_price %}
+                <p style="color:#1e7e34;font-weight:700;">Seller Quotation: ₹{{ "%.2f"|format(req.quoted_price) }}</p>
+            {% endif %}
+            {% if req.seller_response %}
+                <p style="background:#fff6f8;padding:10px 14px;border-radius:10px;border:1px solid #f0dbe3;"><strong>Seller Response:</strong> {{ req.seller_response }}</p>
+            {% endif %}
+            {% if req.images %}
+                <div class="thumbs">
+                    {% for img in req.images %}
+                        <a href="{{ url_for('static', filename=img) }}" target="_blank">
+                            <img src="{{ url_for('static', filename=img) }}" alt="Reference photo">
+                        </a>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="card">
+            <p>No custom bouquet requests found. Enter your Request ID above or submit a new request.</p>
+        </div>
+        {% endfor %}
+    </main>
+</body>
+</html>

@@ -90,15 +90,15 @@ def get_client_ip():
 
 def send_password_reset_email(recipient_email, recipient_name, otp, reset_url):
     """Send password reset link and 6-digit OTP via Gmail SMTP env vars."""
-    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
-    smtp_port = int(os.getenv("SMTP_PORT", "587"))
-    smtp_user = os.getenv("SMTP_USER", "").strip()
-    smtp_password = os.getenv("SMTP_PASSWORD", "").strip()
-    smtp_from = os.getenv("SMTP_FROM", smtp_user).strip()
+    smtp_host = (os.getenv("MAIL_SERVER") or os.getenv("SMTP_HOST") or "smtp.gmail.com").strip()
+    smtp_port = int((os.getenv("MAIL_PORT") or os.getenv("SMTP_PORT") or "587").strip())
+    smtp_user = (os.getenv("MAIL_USERNAME") or os.getenv("SMTP_USER") or os.getenv("SMTP_USERNAME") or "").strip()
+    smtp_password = (os.getenv("MAIL_PASSWORD") or os.getenv("SMTP_PASSWORD") or "").strip()
+    smtp_from = (os.getenv("MAIL_DEFAULT_SENDER") or os.getenv("SMTP_FROM") or smtp_user).strip()
 
     if not smtp_user or not smtp_password:
         app.logger.error(
-            "SMTP credentials (SMTP_USER / SMTP_PASSWORD) are not configured."
+            "SMTP credentials (MAIL_USERNAME / MAIL_PASSWORD) are not configured."
         )
         return False
 
@@ -274,11 +274,11 @@ def allowed_order_image(filename):
 # ---------------- DATABASE CONNECTION ----------------
 def get_db_connection():
     return mysql.connector.connect(
-        host=os.getenv("DB_HOST", "db"),
-        port=int(os.getenv("DB_PORT", "3306")),
-        user=os.getenv("DB_USER", "root"),
+        host=(os.getenv("DB_HOST", "db") or "db").strip(),
+        port=int((os.getenv("DB_PORT", "3306") or "3306").strip()),
+        user=(os.getenv("DB_USER", "root") or "root").strip(),
         password=os.getenv("DB_PASSWORD"),
-        database=os.getenv("DB_NAME", "bloom_glow")
+        database=(os.getenv("DB_NAME", "bloom_glow") or "bloom_glow").strip()
     )
 # ---------------- SELLER AUTHENTICATION ----------------
 def seller_required(function):
@@ -353,7 +353,7 @@ def login():
             flash("Login successful!")
 
             if user["role"] == "seller":
-                return redirect(url_for("home"))
+                return redirect(url_for("seller_dashboard"))
 
             next_page = request.form.get("next", "")
 
@@ -433,14 +433,15 @@ def sync_cart():
 
     clean_cart = []
 
+    cat_avail_map = get_category_availability_map()
+
     try:
         for product_id, quantity in quantities.items():
 
             cursor.execute("""
-                SELECT id, name, price, image, stock
+                SELECT id, name, category, price, image, stock, is_active, availability_reason
                 FROM products
                 WHERE id = %s
-                  AND is_active = 1
             """, (product_id,))
 
             product = cursor.fetchone()
@@ -448,7 +449,14 @@ def sync_cart():
             if not product:
                 return jsonify({
                     "success": False,
-                    "message": "A product is no longer available."
+                    "message": "A product in your cart was not found."
+                }), 400
+
+            compute_effective_availability(product, cat_avail_map)
+            if not product["effective_available"]:
+                return jsonify({
+                    "success": False,
+                    "message": f"{product['name']} is currently unavailable for ordering: {product['effective_reason']}"
                 }), 400
 
             if quantity > product["stock"]:
@@ -651,8 +659,71 @@ def home():
     return render_template("index.html")
 
 
+def get_category_availability_map():
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    result = {
+        cat: {"category": cat, "is_available": True, "reason": None}
+        for cat in MAIN_CATEGORIES
+    }
+    try:
+        cursor.execute("SELECT category, is_available, reason FROM category_availability")
+        for row in cursor.fetchall():
+            cat = row["category"]
+            if cat in result:
+                result[cat] = {
+                    "category": cat,
+                    "is_available": bool(row["is_available"]),
+                    "reason": row["reason"],
+                }
+    except Exception:
+        pass
+    finally:
+        cursor.close()
+        connection.close()
+    return result
+
+
+def compute_effective_availability(product, cat_avail_map):
+    cat = product.get("category")
+    cat_info = cat_avail_map.get(cat, {"is_available": True, "reason": None})
+    if not cat_info["is_available"]:
+        product["effective_available"] = False
+        product["effective_reason"] = cat_info["reason"] or "Currently unavailable for ordering."
+        product["disabled_by"] = "category"
+    elif not bool(product.get("is_active", 1)):
+        product["effective_available"] = False
+        product["effective_reason"] = product.get("availability_reason") or "Currently unavailable for ordering."
+        product["disabled_by"] = "product"
+    else:
+        product["effective_available"] = True
+        product["effective_reason"] = None
+        product["disabled_by"] = None
+    return product
+
+
+def create_customer_notification(user_id, title, message, notif_type="info"):
+    connection = get_db_connection()
+    cursor = connection.cursor()
+    try:
+        cursor.execute(
+            """
+            INSERT INTO customer_notifications (user_id, title, message, type)
+            VALUES (%s, %s, %s, %s)
+            """,
+            (user_id, title, message, notif_type),
+        )
+        connection.commit()
+    except Exception:
+        pass
+    finally:
+        cursor.close()
+        connection.close()
+
+
 # ---------------- DYNAMIC PRODUCT PAGES ----------------
 def get_products_by_category(category):
+    cat_avail_map = get_category_availability_map()
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
@@ -661,47 +732,47 @@ def get_products_by_category(category):
             SELECT *
             FROM products
             WHERE category = %s
-              AND is_active = 1
             ORDER BY id
         """, (category,))
 
-        products = cursor.fetchall()
+        products = [
+            compute_effective_availability(p, cat_avail_map)
+            for p in cursor.fetchall()
+        ]
     finally:
         cursor.close()
         connection.close()
 
-    return products
+    return products, cat_avail_map.get(category, {"is_available": True, "reason": None})
+
 
 @app.route("/flowers")
 def flowers():
-
-    products = get_products_by_category("Flowers")
-
+    products, category_status = get_products_by_category("Flowers")
     return render_template(
         "flowers.html",
-        products=products
+        products=products,
+        category_status=category_status,
     )
 
 
 @app.route("/candles")
 def candles():
-
-    products = get_products_by_category("Candles")
-
+    products, category_status = get_products_by_category("Candles")
     return render_template(
         "candles.html",
-        products=products
+        products=products,
+        category_status=category_status,
     )
 
 
 @app.route("/bouquets")
 def bouquets():
-
-    products = get_products_by_category("Bouquets")
-
+    products, category_status = get_products_by_category("Bouquets")
     return render_template(
         "Bouquets.html",
-        products=products
+        products=products,
+        category_status=category_status,
     )
 
 
@@ -756,13 +827,107 @@ def seller_dashboard():
     if active_tab not in ("flowers", "candles", "bouquets"):
         active_tab = "flowers"
 
+    cat_avail_map = get_category_availability_map()
+    cat_images = {
+        "Flowers": "images/flower.jpg",
+        "Candles": "images/ca1.webp",
+        "Bouquets": "images/bo1.jpg",
+    }
+    category_cards = [
+        {
+            "category": cat,
+            "image": cat_images[cat],
+            "is_available": cat_avail_map[cat]["is_available"],
+            "reason": cat_avail_map[cat]["reason"] or "",
+        }
+        for cat in MAIN_CATEGORIES
+    ]
+
+    public_url = (os.getenv("PUBLIC_WEBSITE_URL") or os.getenv("APP_BASE_URL") or "").strip()
+    is_public_url_valid = bool(
+        public_url
+        and not any(h in public_url.lower() for h in ("localhost", "127.0.0.1", "0.0.0.0"))
+    )
+
     return render_template(
         "seller_dashboard.html",
         products=products,
         history_by_product=history_by_product,
         reason_examples=AVAILABILITY_REASON_EXAMPLES,
-        active_tab=active_tab
+        active_tab=active_tab,
+        category_cards=category_cards,
+        public_website_url=public_url if is_public_url_valid else "",
     )
+
+
+@app.route("/seller-categories/toggle", methods=["POST"])
+@seller_required
+def toggle_category():
+    data = request.get_json(silent=True) or request.form
+    category = (data.get("category") or "").strip()
+    if category not in MAIN_CATEGORIES:
+        return jsonify({"success": False, "message": "Invalid category."}), 400
+
+    raw_avail = data.get("is_available")
+    if isinstance(raw_avail, bool):
+        new_available = raw_avail
+    elif isinstance(raw_avail, (int, float)):
+        new_available = bool(int(raw_avail))
+    else:
+        new_available = str(raw_avail).strip().lower() in ("1", "true", "yes", "on")
+
+    reason = (data.get("reason") or "").strip()
+    if not new_available:
+        is_valid, err_msg = validate_availability_reason(reason)
+        if not is_valid:
+            return jsonify({"success": False, "message": err_msg}), 400
+    else:
+        reason = reason or "Category is available again."
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+    try:
+        cursor.execute(
+            """
+            INSERT INTO category_availability (category, is_available, reason, updated_by)
+            VALUES (%s, %s, %s, %s)
+            ON DUPLICATE KEY UPDATE
+                is_available = VALUES(is_available),
+                reason = VALUES(reason),
+                updated_by = VALUES(updated_by)
+            """,
+            (category, 1 if new_available else 0, reason if not new_available else None, session.get("user_id")),
+        )
+        connection.commit()
+    except Exception as exc:
+        app.logger.exception("Failed to toggle category")
+        return jsonify({"success": False, "message": f"Database error: {exc}"}), 500
+    finally:
+        cursor.close()
+        connection.close()
+
+    if new_available:
+        create_customer_notification(
+            None,
+            f"{category} Available Again",
+            f"Good news! The {category} category is now available for ordering again.",
+            "success",
+        )
+    else:
+        create_customer_notification(
+            None,
+            f"{category} Temporarily Unavailable",
+            f"The {category} category is temporarily unavailable for ordering. Reason: {reason}",
+            "warning",
+        )
+
+    return jsonify({
+        "success": True,
+        "category": category,
+        "is_available": new_available,
+        "reason": reason if not new_available else "",
+        "message": f"{category} category {'enabled' if new_available else 'disabled'} successfully.",
+    })
 
 
 @app.route("/seller-products/add", methods=["POST"])
@@ -941,14 +1106,16 @@ def toggle_product(product_id):
     if tab not in ("flowers", "candles", "bouquets"):
         tab = "flowers"
 
-    raw_reason = request.form.get("reason", "")
-    reason, error = validate_availability_reason(raw_reason)
-
-    if error:
-        flash(error)
-        return redirect(url_for("seller_dashboard", tab=tab))
-
     target_status_raw = request.form.get("target_status", "").strip().lower()
+    raw_reason = request.form.get("reason", "").strip()
+
+    if target_status_raw in ("1", "enable", "enabled", "true"):
+        reason = raw_reason or "Product enabled by seller."
+    else:
+        reason, error = validate_availability_reason(raw_reason)
+        if error:
+            flash(error)
+            return redirect(url_for("seller_dashboard", tab=tab))
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
@@ -1260,6 +1427,8 @@ def place_order():
         verified_items = []
         total = 0
 
+        cat_avail_map = get_category_availability_map()
+
         # Lock products while checking stock and calculating prices.
         for item in cart_items:
 
@@ -1270,10 +1439,9 @@ def place_order():
                 raise ValueError("Invalid product quantity.")
 
             cursor.execute("""
-                SELECT id, name, price, image, stock
+                SELECT id, name, category, price, image, stock, is_active, availability_reason
                 FROM products
                 WHERE id = %s
-                  AND is_active = 1
                 FOR UPDATE
             """, (product_id,))
 
@@ -1282,6 +1450,12 @@ def place_order():
             if not product:
                 raise ValueError(
                     "A product in your cart is no longer available."
+                )
+
+            compute_effective_availability(product, cat_avail_map)
+            if not product["effective_available"]:
+                raise ValueError(
+                    f"{product['name']} is currently unavailable for ordering: {product['effective_reason']}"
                 )
 
             if quantity > product["stock"]:
@@ -2389,41 +2563,6 @@ def reset_password(token):
 
         remaining = reset_row["max_attempts"] - reset_row["attempts"]
 
-        # Validate password fields BEFORE counting OTP attempts only if format missing?
-        # Check OTP first so attackers cannot probe OTP with dummy passwords without increment.
-        if not re.fullmatch(r"\d{6}", otp) or not check_password_hash(reset_row["otp_hash"], otp):
-            new_attempts = reset_row["attempts"] + 1
-            cursor.execute("""
-                UPDATE password_reset_requests
-                SET attempts = %s
-                WHERE id = %s
-            """, (new_attempts, reset_row["id"]))
-
-            if new_attempts >= reset_row["max_attempts"]:
-                cursor.execute("""
-                    UPDATE password_reset_requests
-                    SET is_used = 1,
-                        used_at = NOW()
-                    WHERE id = %s
-                """, (reset_row["id"],))
-                connection.commit()
-                return render_template(
-                    "reset_password.html",
-                    token_invalid=True,
-                    error_message="Maximum incorrect OTP attempts (5) reached. Please request a new reset link."
-                ), 400
-
-            connection.commit()
-            left = reset_row["max_attempts"] - new_attempts
-            flash(f"Invalid OTP. You have {left} attempt(s) remaining.")
-            return render_template(
-                "reset_password.html",
-                token=token,
-                email=reset_row["email"],
-                remaining_attempts=left,
-                token_invalid=False
-            ), 400
-
         if len(new_password) < 8:
             connection.rollback()
             flash("New password must contain at least 8 characters.")
@@ -2479,6 +2618,448 @@ def reset_password(token):
     finally:
         cursor.close()
         connection.close()
+
+
+@app.route("/verify-otp", methods=["GET", "POST"])
+def verify_otp():
+    if request.method == "GET":
+        return render_template("verify_otp.html")
+
+    email = request.form.get("email", "").strip().lower()
+    otp = request.form.get("otp", "").strip()
+    new_password = request.form.get("new_password", "")
+    confirm_password = request.form.get("confirm_password", "")
+
+    if not email or not otp or not new_password:
+        flash("Please enter your email, 6-digit OTP, and new password.")
+        return render_template("verify_otp.html", email=email), 400
+
+    if new_password != confirm_password:
+        flash("New password and confirm password do not match.")
+        return render_template("verify_otp.html", email=email), 400
+
+    if len(new_password) < 6:
+        flash("Password must be at least 6 characters long.")
+        return render_template("verify_otp.html", email=email), 400
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            """
+            SELECT *, (expires_at <= NOW()) AS is_expired
+            FROM password_reset_requests
+            WHERE email = %s AND is_used = 0
+            ORDER BY created_at DESC
+            LIMIT 1
+            """,
+            (email,),
+        )
+        reset_row = cursor.fetchone()
+        if not reset_row or reset_row["is_expired"]:
+            flash("No active or valid OTP found for this email. Please request a new one.")
+            return render_template("verify_otp.html", email=email), 400
+
+        if reset_row["attempts"] >= reset_row["max_attempts"]:
+            flash("Maximum OTP attempts exceeded. Please request a new OTP.")
+            return render_template("verify_otp.html", email=email), 400
+
+        if not check_password_hash(reset_row["otp_hash"], otp):
+            cursor.execute(
+                "UPDATE password_reset_requests SET attempts = attempts + 1 WHERE id = %s",
+                (reset_row["id"],),
+            )
+            connection.commit()
+            flash("Invalid OTP. Please check your email and try again.")
+            return render_template("verify_otp.html", email=email), 400
+
+        new_hash = generate_password_hash(new_password)
+        cursor.execute("UPDATE users SET password_hash = %s WHERE id = %s", (new_hash, reset_row["user_id"]))
+        cursor.execute(
+            "UPDATE password_reset_requests SET is_used = 1, used_at = NOW() WHERE id = %s",
+            (reset_row["id"],),
+        )
+        connection.commit()
+        flash("Your password has been successfully reset. You can now log in using your new password.")
+        return redirect(url_for("login"))
+    finally:
+        cursor.close()
+        connection.close()
+
+
+# ---------------- PRODUCT DETAIL PAGE ----------------
+@app.route("/product/<int:product_id>")
+def product_detail(product_id):
+    cat_avail_map = get_category_availability_map()
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    try:
+        cursor.execute("SELECT * FROM products WHERE id = %s", (product_id,))
+        product = cursor.fetchone()
+    finally:
+        cursor.close()
+        connection.close()
+
+    if not product:
+        flash("Product not found.")
+        return redirect(url_for("home"))
+
+    compute_effective_availability(product, cat_avail_map)
+    return render_template("product_detail.html", product=product)
+
+
+# ---------------- CUSTOM BOUQUET REQUESTS ----------------
+CUSTOM_BOUQUET_UPLOAD_DIR = os.path.join("static", "uploads", "custom_bouquets")
+CUSTOM_BOUQUET_ALLOWED_EXT = {"jpg", "jpeg", "png", "webp"}
+CUSTOM_BOUQUET_STATUSES = [
+    "Pending",
+    "Accepted",
+    "Quotation Sent",
+    "Confirmed",
+    "In Progress",
+    "Completed",
+    "Rejected",
+]
+
+
+@app.route("/custom-bouquet", methods=["GET", "POST"])
+@app.route("/custom-request", methods=["GET", "POST"])
+def custom_bouquet():
+    if request.method == "GET":
+        default_cat = request.args.get("category", "Bouquets")
+        if default_cat not in MAIN_CATEGORIES:
+            default_cat = "Bouquets"
+        return render_template("custom_bouquet.html", default_category=default_cat)
+
+    customer_name = request.form.get("customer_name", "").strip()
+    email = request.form.get("email", "").strip()
+    phone = request.form.get("phone", "").strip()
+    product_category = request.form.get("product_category", "Bouquets").strip()
+    if product_category not in MAIN_CATEGORIES:
+        product_category = "Bouquets"
+    description = request.form.get("description", "").strip()
+    preferred_flowers = request.form.get("preferred_flowers", "").strip()
+    preferred_colours = request.form.get("preferred_colours", "").strip()
+    quantity_raw = request.form.get("quantity", "1").strip()
+    budget_raw = request.form.get("budget", "").strip()
+    delivery_date = request.form.get("delivery_date", "").strip() or None
+    additional_instructions = request.form.get("additional_instructions", "").strip()
+
+    if not customer_name or not email or not phone or not description:
+        flash("Please fill in your name, email, phone number, and design description.")
+        return render_template("custom_bouquet.html", default_category=product_category), 400
+
+    try:
+        quantity = max(1, int(quantity_raw))
+    except ValueError:
+        flash("Please enter a valid quantity.")
+        return render_template("custom_bouquet.html", default_category=product_category), 400
+
+    budget = None
+    if budget_raw:
+        try:
+            budget = float(budget_raw)
+        except ValueError:
+            flash("Please enter a valid numeric budget.")
+            return render_template("custom_bouquet.html", default_category=product_category), 400
+
+    files = request.files.getlist("reference_photos")
+    valid_files = [f for f in files if f and f.filename]
+    if not valid_files:
+        flash("Please upload at least one reference photo (JPG, JPEG, PNG, or WEBP).")
+        return render_template("custom_bouquet.html", default_category=product_category), 400
+
+    os.makedirs(CUSTOM_BOUQUET_UPLOAD_DIR, exist_ok=True)
+    saved_paths = []
+    for f in valid_files:
+        ext = f.filename.rsplit(".", 1)[-1].lower() if "." in f.filename else ""
+        if ext not in CUSTOM_BOUQUET_ALLOWED_EXT:
+            flash("Only JPG, JPEG, PNG, and WEBP image formats are allowed.")
+            return render_template("custom_bouquet.html", default_category=product_category), 400
+        f.seek(0, os.SEEK_END)
+        size = f.tell()
+        f.seek(0)
+        if size > 5 * 1024 * 1024:
+            flash("Each reference photo must be 5 MB or smaller.")
+            return render_template("custom_bouquet.html", default_category=product_category), 400
+        unique_name = f"{uuid.uuid4().hex}_{secure_filename(f.filename)}"
+        rel_path = f"uploads/custom_bouquets/{unique_name}"
+        f.save(os.path.join("static", rel_path))
+        saved_paths.append(rel_path)
+
+    from datetime import datetime
+    request_code = f"CBQ-{datetime.utcnow().strftime('%Y%m%d')}-{secrets.token_hex(2).upper()}"
+    user_id = session.get("user_id")
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+    try:
+        cursor.execute(
+            """
+            INSERT INTO custom_bouquet_requests (
+                request_code, user_id, customer_name, email, phone,
+                product_category, quantity,
+                description, preferred_flowers, preferred_colours,
+                budget, delivery_date, additional_instructions, status
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Pending')
+            """,
+            (
+                request_code, user_id, customer_name, email, phone,
+                product_category, quantity,
+                description, preferred_flowers, preferred_colours,
+                budget, delivery_date, additional_instructions,
+            ),
+        )
+        req_id = cursor.lastrowid
+        for rel_path in saved_paths:
+            cursor.execute(
+                "INSERT INTO custom_bouquet_images (request_id, image_path) VALUES (%s, %s)",
+                (req_id, rel_path),
+            )
+        connection.commit()
+    finally:
+        cursor.close()
+        connection.close()
+
+    if user_id:
+        create_customer_notification(
+            user_id,
+            "Custom Bouquet Request Submitted",
+            f"Your custom bouquet request ({request_code}) has been submitted! We will review it shortly.",
+            "success",
+        )
+
+    flash(f"Custom bouquet request submitted! Your Request ID is {request_code}.")
+    return redirect(url_for("track_custom_bouquet", code=request_code))
+
+
+@app.route("/custom-bouquet/track")
+def track_custom_bouquet():
+    code = request.args.get("code", "").strip().upper()
+    user_id = session.get("user_id")
+    requests_list = []
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    try:
+        if code:
+            cursor.execute("SELECT * FROM custom_bouquet_requests WHERE request_code = %s", (code,))
+            requests_list = cursor.fetchall()
+        elif user_id:
+            cursor.execute(
+                "SELECT * FROM custom_bouquet_requests WHERE user_id = %s ORDER BY created_at DESC",
+                (user_id,),
+            )
+            requests_list = cursor.fetchall()
+
+        for r in requests_list:
+            cursor.execute("SELECT image_path FROM custom_bouquet_images WHERE request_id = %s", (r["id"],))
+            r["images"] = [row["image_path"] for row in cursor.fetchall()]
+            cursor.execute(
+                "SELECT * FROM custom_bouquet_responses WHERE request_id = %s ORDER BY created_at DESC",
+                (r["id"],),
+            )
+            r["responses"] = cursor.fetchall()
+    finally:
+        cursor.close()
+        connection.close()
+
+    return render_template("track_custom_bouquet.html", requests_list=requests_list, search_code=code)
+
+
+@app.route("/seller/custom-bouquets")
+@seller_required
+def seller_custom_bouquets():
+    selected_category = request.args.get("category", "").strip()
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    try:
+        if selected_category in MAIN_CATEGORIES:
+            cursor.execute(
+                "SELECT * FROM custom_bouquet_requests WHERE product_category = %s ORDER BY created_at DESC",
+                (selected_category,),
+            )
+        else:
+            selected_category = "All"
+            cursor.execute("SELECT * FROM custom_bouquet_requests ORDER BY created_at DESC")
+        requests_list = cursor.fetchall()
+        for r in requests_list:
+            cursor.execute("SELECT image_path FROM custom_bouquet_images WHERE request_id = %s", (r["id"],))
+            r["images"] = [row["image_path"] for row in cursor.fetchall()]
+    finally:
+        cursor.close()
+        connection.close()
+
+    return render_template(
+        "seller_custom_bouquets.html",
+        requests_list=requests_list,
+        statuses=CUSTOM_BOUQUET_STATUSES,
+        selected_category=selected_category,
+    )
+
+
+@app.route("/seller/custom-bouquets/<int:req_id>/respond", methods=["POST"])
+@seller_required
+def respond_custom_bouquet(req_id):
+    status = request.form.get("status", "Pending").strip()
+    if status not in CUSTOM_BOUQUET_STATUSES:
+        flash("Invalid status.")
+        return redirect(url_for("seller_custom_bouquets"))
+
+    quoted_price_raw = request.form.get("quoted_price", "").strip()
+    quoted_price = None
+    if quoted_price_raw:
+        try:
+            quoted_price = float(quoted_price_raw)
+        except ValueError:
+            flash("Invalid quotation price.")
+            return redirect(url_for("seller_custom_bouquets"))
+
+    seller_response = request.form.get("seller_response", "").strip()
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    try:
+        cursor.execute("SELECT * FROM custom_bouquet_requests WHERE id = %s", (req_id,))
+        req_row = cursor.fetchone()
+        if not req_row:
+            flash("Custom bouquet request not found.")
+            return redirect(url_for("seller_custom_bouquets"))
+
+        cursor.execute(
+            """
+            UPDATE custom_bouquet_requests
+            SET status = %s,
+                quoted_price = COALESCE(%s, quoted_price),
+                seller_response = COALESCE(NULLIF(%s, ''), seller_response)
+            WHERE id = %s
+            """,
+            (status, quoted_price, seller_response, req_id),
+        )
+        cursor.execute(
+            """
+            INSERT INTO custom_bouquet_responses (request_id, seller_id, status, quoted_price, message)
+            VALUES (%s, %s, %s, %s, %s)
+            """,
+            (req_id, session.get("user_id"), status, quoted_price, seller_response),
+        )
+        connection.commit()
+    finally:
+        cursor.close()
+        connection.close()
+
+    if req_row.get("user_id"):
+        if status == "Quotation Sent" and quoted_price is not None:
+            msg = f"Quotation of ₹{quoted_price:.2f} sent for your custom bouquet ({req_row['request_code']}). {seller_response}".strip()
+            notif_type = "info"
+        elif status == "Accepted":
+            msg = f"Your custom bouquet request ({req_row['request_code']}) was accepted! {seller_response}".strip()
+            notif_type = "success"
+        elif status == "Rejected":
+            msg = f"Your custom bouquet request ({req_row['request_code']}) was declined. {seller_response}".strip()
+            notif_type = "danger"
+        else:
+            msg = f"Your custom bouquet request ({req_row['request_code']}) status updated to {status}. {seller_response}".strip()
+            notif_type = "info"
+
+        create_customer_notification(
+            req_row["user_id"],
+            f"Custom Bouquet Update: {status}",
+            msg,
+            notif_type,
+        )
+
+    flash(f"Updated request {req_row['request_code']} to {status}.")
+    return redirect(url_for("seller_custom_bouquets"))
+
+
+# ---------------- WEBSITE QR CODE GENERATOR ----------------
+@app.route("/seller/qr-code")
+@seller_required
+def seller_qr_code():
+    public_url = (os.getenv("PUBLIC_WEBSITE_URL") or os.getenv("APP_BASE_URL") or "").strip()
+    if not public_url or any(h in public_url.lower() for h in ("localhost", "127.0.0.1", "0.0.0.0")):
+        return jsonify({
+            "success": False,
+            "message": "Production website URL is not configured. Set PUBLIC_WEBSITE_URL in .env."
+        }), 400
+
+    import io
+    import qrcode
+    from PIL import Image, ImageDraw
+    from flask import send_file
+
+    qr = qrcode.QRCode(
+        version=None,
+        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        box_size=10,
+        border=3,
+    )
+    qr.add_data(public_url)
+    qr.make(fit=True)
+    qr_img = qr.make_image(fill_color="#4a2030", back_color="#ffffff").convert("RGB")
+
+    pad_top, pad_bottom, pad_side = 70, 65, 40
+    canvas_w = qr_img.width + pad_side * 2
+    canvas_h = qr_img.height + pad_top + pad_bottom
+    canvas = Image.new("RGB", (canvas_w, canvas_h), "#ffffff")
+    draw = ImageDraw.Draw(canvas)
+
+    draw.rectangle([8, 8, canvas_w - 9, canvas_h - 9], outline="#a34f6b", width=3)
+    draw.text((canvas_w // 2, 26), "BLOOM & GLOW", fill="#a34f6b", anchor="mm")
+    draw.text((canvas_w // 2, 48), "Handmade Flowers, Candles & Bouquets", fill="#6d4c59", anchor="mm")
+
+    canvas.paste(qr_img, (pad_side, pad_top))
+
+    draw.text((canvas_w // 2, canvas_h - 38), "Scan to Shop Online", fill="#4a2030", anchor="mm")
+    draw.text((canvas_w // 2, canvas_h - 18), public_url, fill="#8b6b77", anchor="mm")
+
+    buf = io.BytesIO()
+    canvas.save(buf, format="PNG")
+    buf.seek(0)
+
+    as_attachment = request.args.get("download") == "1"
+    return send_file(
+        buf,
+        mimetype="image/png",
+        as_attachment=as_attachment,
+        download_name="bloom-and-glow-qr.png",
+    )
+
+
+# ---------------- CUSTOMER NOTIFICATIONS ----------------
+@app.route("/notifications")
+def customer_notifications_page():
+    if "user_id" not in session:
+        flash("Please sign in to view your notifications.")
+        return redirect(url_for("login"))
+
+    user_id = session["user_id"]
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            """
+            SELECT *
+            FROM customer_notifications
+            WHERE user_id = %s OR user_id IS NULL
+            ORDER BY created_at DESC
+            LIMIT 50
+            """,
+            (user_id,),
+        )
+        notifications = cursor.fetchall()
+        cursor.execute(
+            "UPDATE customer_notifications SET is_read = 1 WHERE user_id = %s AND is_read = 0",
+            (user_id,),
+        )
+        connection.commit()
+    finally:
+        cursor.close()
+        connection.close()
+
+    return render_template("notifications.html", notifications=notifications)
 
 
 # ---------------- RUN APPLICATION ----------------

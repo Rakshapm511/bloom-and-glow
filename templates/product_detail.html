@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ product.name }} | Bloom & Glow</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #fff9fb;
+            color: #3a2b32;
+        }
+        .header {
+            background: #ffffff;
+            border-bottom: 1px solid #f0dbe3;
+            padding: 16px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .brand {
+            font-size: 22px;
+            font-weight: 700;
+            color: #a34f6b;
+            text-decoration: none;
+        }
+        .nav-links a {
+            margin-left: 16px;
+            text-decoration: none;
+            color: #5c4550;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .container {
+            max-width: 980px;
+            margin: 36px auto;
+            padding: 0 20px;
+        }
+        .product-box {
+            background: #ffffff;
+            border: 1px solid #f0dbe3;
+            border-radius: 18px;
+            padding: 28px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 32px;
+            box-shadow: 0 10px 28px rgba(163, 79, 107, 0.08);
+        }
+        .product-img {
+            width: 100%;
+            max-height: 420px;
+            object-fit: cover;
+            border-radius: 14px;
+            border: 1px solid #f3e2e9;
+        }
+        .badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            background: #fce9ee;
+            color: #a34f6b;
+            margin-bottom: 10px;
+        }
+        .price {
+            font-size: 28px;
+            font-weight: 700;
+            color: #a34f6b;
+            margin: 12px 0;
+        }
+        .desc {
+            line-height: 1.65;
+            color: #5c4550;
+            margin-bottom: 20px;
+        }
+        .unavail-box {
+            background: #fff1f4;
+            border: 1px solid #e6a8b9;
+            color: #8c2d4a;
+            padding: 14px 16px;
+            border-radius: 12px;
+            margin-top: 14px;
+        }
+        .qty-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 16px 0;
+        }
+        .qty-row input {
+            width: 72px;
+            padding: 8px 10px;
+            border: 1px solid #dfb8c6;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+        .btn-primary {
+            background: #a34f6b;
+            color: #ffffff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 999px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-primary:hover {
+            background: #8a3f58;
+        }
+        .back-link {
+            display: inline-block;
+            margin-top: 18px;
+            color: #a34f6b;
+            text-decoration: none;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <a href="{{ url_for('home') }}" class="brand">🌸 Bloom & Glow</a>
+        <nav class="nav-links">
+            <a href="{{ url_for('home') }}">Home</a>
+            <a href="{{ url_for('flowers') }}">Flowers</a>
+            <a href="{{ url_for('candles') }}">Candles</a>
+            <a href="{{ url_for('bouquets') }}">Bouquets</a>
+            <a href="{{ url_for('cart') }}">Cart (<span id="cart-count">0</span>)</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="product-box">
+            <div>
+                {% if product.image %}
+                    <img class="product-img" src="{{ url_for('static', filename=product.image) }}" alt="{{ product.name }}">
+                {% endif %}
+            </div>
+            <div>
+                <span class="badge">{{ product.category }}</span>
+                <h1 style="margin:4px 0 8px;">{{ product.name }}</h1>
+                <div class="price">₹{{ "%.2f"|format(product.price) }}</div>
+                <p class="desc">{{ product.description or "A beautiful handmade creation from Bloom and Glow." }}</p>
+
+                <p><strong>Availability:</strong>
+                    {% if product.effective_available and product.stock > 0 %}
+                        <span style="color:#1e7e34;font-weight:600;">In Stock ({{ product.stock }} available)</span>
+                    {% else %}
+                        <span style="color:#a34f6b;font-weight:600;">Currently unavailable for ordering</span>
+                    {% endif %}
+                </p>
+
+                {% if product.effective_available and product.stock > 0 %}
+                    <div class="qty-row">
+                        <label for="detail-qty"><strong>Quantity:</strong></label>
+                        <input id="detail-qty" type="number" min="1" max="{{ product.stock }}" value="1">
+                    </div>
+                    <button id="detail-add-btn" class="btn-primary"
+                            data-product-id="{{ product.id }}"
+                            data-name="{{ product.name }}"
+                            data-price="{{ product.price }}"
+                            data-image="{{ url_for('static', filename=product.image or '') }}">
+                        Add to Cart 🛒
+                    </button>
+                {% else %}
+                    <div class="unavail-box">
+                        <strong>Currently unavailable for ordering.</strong>
+                        {% if product.effective_reason %}
+                            <div style="margin-top:6px;">Reason: {{ product.effective_reason }}</div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                <div>
+                    <a class="back-link" href="{{ url_for(product.category.lower()) if product.category in ['Flowers', 'Candles', 'Bouquets'] else url_for('home') }}">
+                        ← Back to {{ product.category }}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='bloom-alert.js') }}"></script>
+    <script>
+        (function() {
+            let cart = JSON.parse(localStorage.getItem("bloomCart")) || [];
+            const countEl = document.getElementById("cart-count");
+            if (countEl) {
+                countEl.innerText = cart.reduce((s, i) => s + (Number(i.quantity) || 0), 0);
+            }
+            const btn = document.getElementById("detail-add-btn");
+            if (btn) {
+                btn.addEventListener("click", function() {
+                    const pid = Number(this.dataset.productId);
+                    const qty = Math.max(1, Number(document.getElementById("detail-qty").value) || 1);
+                    const existing = cart.find(i => Number(i.product_id) === pid);
+                    if (existing) {
+                        existing.quantity = Number(existing.quantity) + qty;
+                    } else {
+                        cart.push({
+                            product_id: pid,
+                            name: this.dataset.name,
+                            price: Number(this.dataset.price),
+                            image: this.dataset.image,
+                            quantity: qty
+                        });
+                    }
+                    localStorage.setItem("bloomCart", JSON.stringify(cart));
+                    if (countEl) {
+                        countEl.innerText = cart.reduce((s, i) => s + (Number(i.quantity) || 0), 0);
+                    }
+                    if (typeof showBloomAlert === "function") {
+                        showBloomAlert("Added to cart!");
+                    } else {
+                        alert("Added to cart!");
+                    }
+                });
+            }
+        })();
+    </script>
+</body>
+</html>

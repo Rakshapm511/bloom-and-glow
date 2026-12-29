@@ -17,7 +17,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       DB_NAME: bloom_glow
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     restart: unless-stopped
 
   db:
@@ -30,6 +31,13 @@ services:
       - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+      - ./bloom_glow_backup_latest.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./migrations/update_schema.sql:/docker-entrypoint-initdb.d/02-migrate.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
     restart: unless-stopped
 
 volumes:

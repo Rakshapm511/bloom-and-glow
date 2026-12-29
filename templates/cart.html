@@ -203,11 +203,13 @@ function displayCart() {
         container.innerHTML += `
             <div class="cart-item">
 
-                <img src="${item.image}" alt="Product">
+                <a href="/product/${encodeURIComponent(item.product_id)}" style="display:inline-block;">
+                    <img src="${item.image}" alt="${escapeHTML(item.name)}">
+                </a>
 
                 <div class="product-details">
 
-                    <h3>${escapeHTML(item.name)}</h3>
+                    <h3><a href="/product/${encodeURIComponent(item.product_id)}" style="color:inherit;text-decoration:none;">${escapeHTML(item.name)}</a></h3>
 
                     <p>Price: ₹${item.price}</p>
 

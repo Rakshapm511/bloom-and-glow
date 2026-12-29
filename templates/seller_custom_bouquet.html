@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custom Bouquet Requests | Seller Dashboard</title>
+    <style>
+        body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: #fff9fb; color: #3a2b32; }
+        .header { background: #fff; border-bottom: 1px solid #f0dbe3; padding: 16px 28px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .brand { font-size: 22px; font-weight: 700; color: #a34f6b; text-decoration: none; }
+        .nav-links a { margin-left: 16px; text-decoration: none; color: #5c4550; font-weight: 600; font-size: 14px; }
+        .container { max-width: 1100px; margin: 32px auto; padding: 0 20px; }
+        .card { background: #fff; border: 1px solid #f0dbe3; border-radius: 16px; padding: 22px; margin-bottom: 20px; box-shadow: 0 8px 22px rgba(163, 79, 107, 0.06); }
+        .thumbs { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+        .thumbs img { width: 110px; height: 110px; object-fit: cover; border-radius: 10px; border: 1px solid #eed6df; }
+        .resp-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #f3e2e9; }
+        input, select, textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #dfb8c6; border-radius: 8px; font-family: inherit; }
+        .btn { background: #a34f6b; color: #fff; border: none; padding: 10px 20px; border-radius: 999px; font-weight: 600; cursor: pointer; text-decoration: none; }
+        .btn.inactive { background: #806d70; }
+        .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #fce9ee; color: #a34f6b; }
+        .flash { background: #edf9f0; border: 1px solid #b5dfc0; color: #1f6b36; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <a href="{{ url_for('seller_dashboard') }}" class="brand">🌸 Seller Dashboard — Custom Bouquets</a>
+        <nav class="nav-links">
+            <a href="{{ url_for('seller_dashboard') }}">Products & Categories</a>
+            <a href="{{ url_for('seller_orders') }}">Orders</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </nav>
+    </header>
+    <main class="container">
+        <h1 style="color:#a34f6b;">💐 Custom Order Requests</h1>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;">
+            <a href="{{ url_for('seller_custom_bouquets') }}" class="btn {% if selected_category != 'All' %}inactive{% endif %}">All</a>
+            <a href="{{ url_for('seller_custom_bouquets', category='Flowers') }}" class="btn {% if selected_category != 'Flowers' %}inactive{% endif %}">🌷 Flowers</a>
+            <a href="{{ url_for('seller_custom_bouquets', category='Candles') }}" class="btn {% if selected_category != 'Candles' %}inactive{% endif %}">🕯️ Candles</a>
+            <a href="{{ url_for('seller_custom_bouquets', category='Bouquets') }}" class="btn {% if selected_category != 'Bouquets' %}inactive{% endif %}">💐 Bouquets</a>
+        </div>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for msg in messages %}<div class="flash">{{ msg }}</div>{% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% for req in requests_list %}
+        <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <h2 style="margin:0;">{{ req.request_code }} — {{ req.customer_name }}</h2>
+                <div>
+                    <span class="badge">{{ req.product_category or 'Bouquets' }} (Qty: {{ req.quantity or 1 }})</span>
+                    <span class="badge">{{ req.status }}</span>
+                </div>
+            </div>
+            <p style="color:#6d4c59;font-size:14px;">
+                <strong>Email:</strong> {{ req.email }} | <strong>Phone:</strong> {{ req.phone }} |
+                <strong>Budget:</strong> {{ '₹' ~ req.budget if req.budget else 'N/A' }} |
+                <strong>Delivery Date:</strong> {{ req.delivery_date or 'Flexible' }}
+            </p>
+            <p><strong>Requirements:</strong> {{ req.description }}</p>
+            <p><strong>Flowers:</strong> {{ req.preferred_flowers or 'Any' }} | <strong>Colours:</strong> {{ req.preferred_colours or 'Any' }}</p>
+            {% if req.additional_instructions %}
+                <p><strong>Instructions:</strong> {{ req.additional_instructions }}</p>
+            {% endif %}
+
+            {% if req.images %}
+                <div class="thumbs">
+                    {% for img in req.images %}
+                        <a href="{{ url_for('static', filename=img) }}" target="_blank" title="Open full image">
+                            <img src="{{ url_for('static', filename=img) }}" alt="Customer reference">
+                        </a>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form class="resp-form" method="POST" action="{{ url_for('respond_custom_bouquet', req_id=req.id) }}">
+                <div>
+                    <label>Status</label>
+                    <select name="status">
+                        {% for st in statuses %}
+                            <option value="{{ st }}" {% if req.status == st %}selected{% endif %}>{{ st }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>Quotation Price (₹)</label>
+                    <input type="number" step="0.01" min="0" name="quoted_price" value="{{ req.quoted_price or '' }}" placeholder="e.g. 950">
+                </div>
+                <div>
+                    <label>Response to Customer</label>
+                    <input type="text" name="seller_response" value="{{ req.seller_response or '' }}" placeholder="Message or quotation details...">
+                </div>
+                <div style="display:flex;align-items:flex-end;">
+                    <button type="submit" class="btn">Save & Notify Customer</button>
+                </div>
+            </form>
+        </div>
+        {% else %}
+        <div class="card"><p>No custom bouquet requests yet.</p></div>
+        {% endfor %}
+    </main>
+</body>
+</html>

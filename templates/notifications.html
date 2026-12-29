@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications | Bloom & Glow</title>
+    <style>
+        body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: #fff9fb; color: #3a2b32; }
+        .header { background: #fff; border-bottom: 1px solid #f0dbe3; padding: 16px 28px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .brand { font-size: 22px; font-weight: 700; color: #a34f6b; text-decoration: none; }
+        .nav-links a { margin-left: 16px; text-decoration: none; color: #5c4550; font-weight: 600; font-size: 14px; }
+        .container { max-width: 800px; margin: 32px auto; padding: 0 20px; }
+        .notif { background: #fff; border: 1px solid #f0dbe3; border-left: 5px solid #a34f6b; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+        .notif.success { border-left-color: #2e8b57; }
+        .notif.warning { border-left-color: #d97706; }
+        .notif.danger { border-left-color: #dc2626; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <a href="{{ url_for('home') }}" class="brand">🌸 Bloom & Glow</a>
+        <nav class="nav-links">
+            <a href="{{ url_for('home') }}">Home</a>
+            <a href="{{ url_for('my_orders') }}">My Orders</a>
+            <a href="{{ url_for('track_custom_bouquet') }}">Custom Bouquets</a>
+        </nav>
+    </header>
+    <main class="container">
+        <h1 style="color:#a34f6b;">🔔 Your Notifications</h1>
+        {% for n in notifications %}
+        <div class="notif {{ n.type }}">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong>{{ n.title }}</strong>
+                <span style="font-size:12px;color:#8b6b77;">{{ n.created_at }}</span>
+            </div>
+            <p style="margin:6px 0 0;color:#5c4550;">{{ n.message }}</p>
+        </div>
+        {% else %}
+        <div class="notif"><p>No notifications yet.</p></div>
+        {% endfor %}
+    </main>
+</body>
+</html>

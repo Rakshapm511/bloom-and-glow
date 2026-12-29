@@ -155,3 +155,101 @@ SET @sql = IF(
     'SELECT ''Index idx_custom_req_order_id already exists'' AS info'
 );
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- 5. Category-wise availability control
+CREATE TABLE IF NOT EXISTS category_availability (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    category VARCHAR(100) NOT NULL UNIQUE,
+    is_available TINYINT(1) NOT NULL DEFAULT 1,
+    reason VARCHAR(500) NULL,
+    updated_by INT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_cat_avail_user
+        FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT IGNORE INTO category_availability (category, is_available)
+VALUES ('Flowers', 1), ('Candles', 1), ('Bouquets', 1);
+
+-- 6. Custom bouquet requests
+CREATE TABLE IF NOT EXISTS custom_bouquet_requests (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    request_code VARCHAR(32) NOT NULL UNIQUE,
+    user_id INT NULL,
+    customer_name VARCHAR(150) NOT NULL,
+    email VARCHAR(150) NOT NULL,
+    phone VARCHAR(30) NOT NULL,
+    description TEXT NOT NULL,
+    preferred_flowers VARCHAR(255) NULL,
+    preferred_colours VARCHAR(255) NULL,
+    budget DECIMAL(10,2) NULL,
+    delivery_date DATE NULL,
+    additional_instructions TEXT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'Pending',
+    quoted_price DECIMAL(10,2) NULL,
+    seller_response TEXT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_cbq_user (user_id),
+    INDEX idx_cbq_status (status),
+    CONSTRAINT fk_cbq_user
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 7. Custom bouquet reference images
+CREATE TABLE IF NOT EXISTS custom_bouquet_images (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    request_id INT NOT NULL,
+    image_path VARCHAR(255) NOT NULL,
+    uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_cbq_img_req (request_id),
+    CONSTRAINT fk_cbq_img_req
+        FOREIGN KEY (request_id) REFERENCES custom_bouquet_requests(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 8. Custom bouquet seller responses
+CREATE TABLE IF NOT EXISTS custom_bouquet_responses (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    request_id INT NOT NULL,
+    seller_id INT NULL,
+    status VARCHAR(50) NOT NULL,
+    quoted_price DECIMAL(10,2) NULL,
+    message TEXT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_cbq_resp_req (request_id),
+    CONSTRAINT fk_cbq_resp_req
+        FOREIGN KEY (request_id) REFERENCES custom_bouquet_requests(id) ON DELETE CASCADE,
+    CONSTRAINT fk_cbq_resp_seller
+        FOREIGN KEY (seller_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 9. Customer notifications
+CREATE TABLE IF NOT EXISTS customer_notifications (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NULL,
+    title VARCHAR(200) NOT NULL,
+    message TEXT NOT NULL,
+    type VARCHAR(50) NOT NULL DEFAULT 'info',
+    is_read TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_cust_notif_user (user_id, created_at),
+    CONSTRAINT fk_cust_notif_user
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 10. Add product_category and quantity to custom_bouquet_requests for all-category custom requests
+SET @sql = IF(
+    (SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = @db_name AND TABLE_NAME = 'custom_bouquet_requests' AND COLUMN_NAME = 'product_category') = 0,
+    'ALTER TABLE custom_bouquet_requests ADD COLUMN product_category VARCHAR(50) NOT NULL DEFAULT ''Bouquets''',
+    'SELECT ''Column custom_bouquet_requests.product_category already exists'' AS info'
+);
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF(
+    (SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = @db_name AND TABLE_NAME = 'custom_bouquet_requests' AND COLUMN_NAME = 'quantity') = 0,
+    'ALTER TABLE custom_bouquet_requests ADD COLUMN quantity INT NOT NULL DEFAULT 1',
+    'SELECT ''Column custom_bouquet_requests.quantity already exists'' AS info'
+);
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
